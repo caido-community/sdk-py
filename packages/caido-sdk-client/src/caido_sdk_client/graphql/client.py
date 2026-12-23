@@ -38,6 +38,7 @@ class GraphQLClient:
         *,
         headers: Mapping[str, str] | None = None,
         timeout_ms: int | None = None,
+        user_agent: str | None = None,
     ) -> None:
         normalized_url = base_url.rstrip("/")
         self._graphql_url = f"{normalized_url}/graphql"
@@ -45,6 +46,7 @@ class GraphQLClient:
         self._static_headers = dict(headers) if headers is not None else {}
         self._timeout_seconds = int(timeout_ms / 1000) if timeout_ms is not None else 30
         self._auth = auth
+        self._user_agent = user_agent
 
         self._http_transport, self._http_client = self._create_http_client()
         self._ws_transport, self._ws_client = self._create_ws_client()
@@ -54,7 +56,12 @@ class GraphQLClient:
 
     def _create_http_client(self) -> tuple[AIOHTTPTransport, Client]:
         access_token = self._auth.get_access_token()
-        headers: dict[str, str] = dict(self._static_headers)
+        headers: dict[str, str] = {
+            **(
+                {"User-Agent": self._user_agent} if self._user_agent is not None else {}
+            ),
+            **self._static_headers,
+        }
         if access_token is not None:
             headers["Authorization"] = f"Bearer {access_token}"
         transport = AIOHTTPTransport(
@@ -76,6 +83,11 @@ class GraphQLClient:
         transport = WebsocketsTransport(
             url=self._websocket_url,
             init_payload=init_payload,
+            headers=(
+                {"User-Agent": self._user_agent}
+                if self._user_agent is not None
+                else None
+            ),
             connect_timeout=self._timeout_seconds,
             close_timeout=2,
         )

@@ -25,6 +25,7 @@ from caido_sdk_client.errors import (
 )
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.logger import ConsoleLogger, Logger
+from caido_sdk_client.options import AppInfo
 from caido_sdk_client.rest import RestClient
 from caido_sdk_client.sdks import (
     CertificateSDK,
@@ -158,6 +159,7 @@ from caido_sdk_client.version import Version
 __all__ = [
     "AnalyticsSettings",
     "AnthropicAISetting",
+    "AppInfo",
     "AuthCacheFile",
     "AuthManager",
     "AuthOptions",

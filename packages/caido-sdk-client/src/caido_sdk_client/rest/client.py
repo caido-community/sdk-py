@@ -21,10 +21,12 @@ class RestClient:
         logger: Logger,
         *,
         timeout_ms: int | None = None,
+        user_agent: str | None = None,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._auth = auth
         self._logger = logger
+        self._user_agent = user_agent
         self._timeout_seconds = (
             int(timeout_ms / 1000) if timeout_ms is not None else None
         )
@@ -84,6 +86,9 @@ class RestClient:
 
         request_headers: dict[str, str] = {
             "Accept": "application/json",
+            **(
+                {"User-Agent": self._user_agent} if self._user_agent is not None else {}
+            ),
             **(dict(headers) if headers else {}),
         }
         access_token = self._auth.get_access_token()

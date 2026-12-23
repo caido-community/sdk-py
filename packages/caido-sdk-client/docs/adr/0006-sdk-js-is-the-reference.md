@@ -22,6 +22,9 @@
 | `auth/cache/localstorage.ts` | not ported | There is no browser storage in Python. |
 | `errors/from.ts` | `errors/from_error.py` | `from` is a Python keyword. |
 | `@caido/schema-proxy` on npm | `caido-schema-proxy` on PyPI | Each ecosystem has its own package. |
+| `utils/fetch.ts` (`withUserAgent`) | `AuthManager` passes `headers` to `AuthClientOptions` | Python has no custom `fetch` option to wrap; `caido-server-auth` takes headers instead. |
+| `graphql/webSocket.ts` | `headers` on `WebsocketsTransport` in `graphql/client.py` | The `websockets` library accepts handshake headers directly. |
+| `detectRuntime` in `userAgent.ts` (node, bun, deno) | `detect_runtime` in `user_agent.py` (`sys.implementation`, e.g. `cpython/3.13.1`) | The runtime is Python. |
 
 ## Considered options
 

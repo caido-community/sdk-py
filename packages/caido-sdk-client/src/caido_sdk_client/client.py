@@ -5,12 +5,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-import aiohttp
-
 from caido_sdk_client.auth import AuthManager, AuthOptions
 from caido_sdk_client.errors import InstanceNotReadyError, UnsupportedVersionError
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.logger import ConsoleLogger, Logger
+from caido_sdk_client.options import AppInfo
 from caido_sdk_client.rest import RestClient
 from caido_sdk_client.sdks import (
     DNSRewriteSDK,
@@ -30,6 +29,7 @@ from caido_sdk_client.sdks import (
     WorkflowSDK,
 )
 from caido_sdk_client.types.versioned import TransportVersion
+from caido_sdk_client.user_agent import build_user_agent
 from caido_sdk_client.utils import sleep
 from caido_sdk_client.version import Version
 
@@ -100,25 +100,37 @@ class Client:
         timeout_ms: int | None = None,
         logger: Logger | None = None,
         version: Version | None = None,
+        app: AppInfo | None = None,
     ) -> None:
+        """Create a client.
+
+        Args:
+            app: Identifies your application to the Caido instance. Sent at the
+                start of the ``User-Agent`` header, before the SDK's own name and
+                version. Example: ``AppInfo(name="my-tool", version="1.2.0")``.
+        """
         self._url = url.rstrip("/")
         self._logger = logger or ConsoleLogger()
+        user_agent = build_user_agent(app)
         self._auth = AuthManager(
             instance_url=self._url,
             logger=self._logger,
             auth_options=auth,
+            user_agent=user_agent,
         )
         self.graphql = GraphQLClient(
             url,
             self._auth,
             headers=headers,
             timeout_ms=timeout_ms,
+            user_agent=user_agent,
         )
         self.rest = RestClient(
             self._url,
             self._auth,
             self._logger,
             timeout_ms=timeout_ms,
+            user_agent=user_agent,
         )
         self.version = version or Version.lazy(self.rest)
         self.user = UserSDK(self.graphql)
@@ -180,20 +192,12 @@ class Client:
 
         Pings the /health endpoint and returns instance metadata.
         """
-        url = f"{self._url}/health"
-        client_timeout = (
-            aiohttp.ClientTimeout(total=timeout / 1000)
-            if timeout is not None
-            else aiohttp.ClientTimeout(total=5)
+        data = await self.rest.get("/health", timeout_ms=timeout)
+        return Health(
+            name=data["name"],
+            version=data["version"],
+            ready=data["ready"],
         )
-        async with aiohttp.ClientSession(timeout=client_timeout) as session:
-            async with session.get(url) as response:
-                data = await response.json()
-                return Health(
-                    name=data["name"],
-                    version=data["version"],
-                    ready=data["ready"],
-                )
 
     async def ready(self, options: ReadyOptions | None = None) -> None:
         """Wait for the Caido instance to be ready.
