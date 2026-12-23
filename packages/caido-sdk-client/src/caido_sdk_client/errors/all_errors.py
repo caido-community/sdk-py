@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Union
 
 from caido_sdk_client.graphql.__generated__.schema import (
+    AIUserErrorFull,
     AliasTakenUserErrorFull,
     CertificateUserErrorFull,
     CloudUserErrorFull,
@@ -40,4 +41,5 @@ AllErrors = Union[
     RankUserErrorFull,
     TaskInProgressUserErrorFull,
     WorkflowUserErrorFull,
+    AIUserErrorFull,
 ]

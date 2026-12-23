@@ -25,6 +25,11 @@
 | `utils/fetch.ts` (`withUserAgent`) | `AuthManager` passes `headers` to `AuthClientOptions` | Python has no custom `fetch` option to wrap; `caido-server-auth` takes headers instead. |
 | `graphql/webSocket.ts` | `headers` on `WebsocketsTransport` in `graphql/client.py` | The `websockets` library accepts handshake headers directly. |
 | `detectRuntime` in `userAgent.ts` (node, bun, deno) | `detect_runtime` in `user_agent.py` (`sys.implementation`, e.g. `cpython/3.13.1`) | The runtime is Python. |
+| Enum members in PascalCase (e.g. `AIProviderAPI.OpenAIResponse`) | Enum members in UPPER_CASE (e.g. `AIProviderAPI.OPENAI_RESPONSE`), SDK-wide | Python enum members are constants, and PEP 8 names constants in upper case. |
+| Fields left `undefined` are dropped from update inputs | `_omit_none` in `sdks/ai.py` drops `None` fields from update inputs | Python has no `undefined`, and the API reads `null` as "clear" for some fields. |
+| `AIProviderAWSAuth` is an inline union of two object shapes | `AIProviderAWSCredentialsAuth` and `AIProviderAWSProfileAuth`, joined by the `AIProviderAWSAuth` alias | Each variant needs a named dataclass in Python. |
+| `CustomProviderDraft.api` uses `Exclude<...>` to drop `Bedrock` and `ChatGPTResponse` | `api: AIProviderAPI`, checked at runtime by `_to_custom_api` | Python typing cannot exclude enum members from a type. |
+| `provider.create` and `provider.test` take a discriminated union | They take the union, with no per-variant `@overload` | Every variant returns `AIProvider`, so overloads would narrow nothing (ADR 0003 rule 3). |
 
 ## Considered options
 

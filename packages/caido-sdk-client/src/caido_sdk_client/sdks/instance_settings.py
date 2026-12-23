@@ -20,7 +20,10 @@ from caido_sdk_client.types.instance_settings import (
     SetOnboardingSettingsInput,
 )
 
-_AI_SETTINGS_REMOVED = "AI settings were removed from instance settings in Caido 0.59.0"
+_AI_SETTINGS_REMOVED = (
+    "AI settings were removed from instance settings in Caido 0.59.0,"
+    " use client.ai.provider instead"
+)
 
 
 def _build_raw_input(input: SetInstanceSettingsInput) -> dict:
@@ -56,9 +59,11 @@ class InstanceSettingsSDK:
         model = SetInstanceSettings.model_validate(result)
         return map_to_instance_settings(model.setInstanceSettings.settings)
 
-    @deprecated("Removed in Caido 0.59.0, always raises.")
+    @deprecated(
+        "Removed in Caido 0.59.0, always raises. Use `client.ai.provider` instead."
+    )
     async def set_ai(self, input: SetAISettingsInput) -> InstanceSettings:
-        """Removed in Caido 0.59.0, always raises."""
+        """Removed in Caido 0.59.0, always raises. Use `client.ai.provider` instead."""
         raise ValueError(_AI_SETTINGS_REMOVED)
 
     async def set_analytics(

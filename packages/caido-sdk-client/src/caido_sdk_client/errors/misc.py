@@ -27,3 +27,10 @@ class OtherUserError(BaseError):
 class RankUserError(BaseError):
     def __init__(self, code: str, rank_reason: RankErrorReason) -> None:
         super().__init__(f"Ranking failed: {code}: {rank_reason!s}")
+
+
+class InvalidInputError(BaseError):
+    """Error raised when the SDK receives an invalid local input."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message)

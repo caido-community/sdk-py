@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .ai import AISDK, AIModelSDK, AIProviderSDK
 from .certificate import CertificateSDK
 from .dns_rewrite import DNSRewriteSDK
 from .dns_upstream import DNSUpstreamSDK
@@ -33,6 +34,9 @@ from .user import UserSDK
 from .workflow import WorkflowSDK
 
 __all__ = [
+    "AIModelSDK",
+    "AIProviderSDK",
+    "AISDK",
     "CertificateSDK",
     "DNSRewriteSDK",
     "DNSUpstreamSDK",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from caido_sdk_client.errors.ai import AIUserError
 from caido_sdk_client.errors.authorization import PermissionDeniedUserError
 from caido_sdk_client.errors.base import BaseError
 from caido_sdk_client.errors.certificate import CertificateUserError
@@ -26,6 +27,7 @@ from caido_sdk_client.graphql.__generated__.schema import (
     CertificateErrorReason,
     RankErrorReason,
 )
+from caido_sdk_client.types.ai import AIErrorReason
 
 
 def from_error(error: object) -> BaseError:
@@ -102,6 +104,13 @@ def from_error(error: object) -> BaseError:
             message = getattr(error, "message")
             node = getattr(error, "node")
             return WorkflowUserError(code, reason, message, node)
+
+        case "AIUserError":
+            return AIUserError(
+                getattr(error, "code"),
+                AIErrorReason(getattr(error, "reason")),
+                getattr(error, "message"),
+            )
 
         case _:
             raise ValueError(f"Unknown error typename: {typename}")

@@ -6,6 +6,16 @@ from gql import FileVar
 from pydantic import ConfigDict, Field
 
 
+class GraphQLDefault:
+    """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __repr__(self):
+        return "GraphQLDefault(" + repr(self.value) + ")"
+
+
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
@@ -16,14 +26,78 @@ class Deprecated:
         return "Deprecated(" + repr(self.reason) + ")"
 
 
-class GraphQLDefault:
-    """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
+class AIErrorReason(str, Enum):
+    """No documentation"""
 
-    def __init__(self, value):
-        self.value = value
+    INVALID_AUTHENTICATION = "INVALID_AUTHENTICATION"
+    KIND_TAKEN = "KIND_TAKEN"
+    PROVIDER_ERROR = "PROVIDER_ERROR"
+    REQUEST_MALFORMED = "REQUEST_MALFORMED"
+    SIGN_IN_DENIED = "SIGN_IN_DENIED"
+    SIGN_IN_EXPIRED = "SIGN_IN_EXPIRED"
 
-    def __repr__(self):
-        return "GraphQLDefault(" + repr(self.value) + ")"
+
+class AIModelCapabilitySupport(str, Enum):
+    """No documentation"""
+
+    SUPPORTED = "SUPPORTED"
+    UNKNOWN = "UNKNOWN"
+    UNSUPPORTED = "UNSUPPORTED"
+
+
+class AIModelSource(str, Enum):
+    """No documentation"""
+
+    CATALOG = "CATALOG"
+    "Shipped with Caido, it cannot be edited."
+    CUSTOM = "CUSTOM"
+    "Added by the user. It replaces the catalog model of the same name."
+
+
+class AIProviderAPI(str, Enum):
+    """No documentation"""
+
+    ANTHROPIC = "ANTHROPIC"
+    BEDROCK = "BEDROCK"
+    CHATGPT_RESPONSE = "CHATGPT_RESPONSE"
+    GEMINI = "GEMINI"
+    OPENAI_COMPLETION = "OPENAI_COMPLETION"
+    OPENAI_RESPONSE = "OPENAI_RESPONSE"
+    OPENROUTER = "OPENROUTER"
+    XAI_COMPLETION = "XAI_COMPLETION"
+    XAI_RESPONSE = "XAI_RESPONSE"
+
+
+class AIProviderAuthStatus(str, Enum):
+    """No documentation"""
+
+    INVALID = "INVALID"
+    UNVERIFIED = "UNVERIFIED"
+    VALID = "VALID"
+
+
+class AIProviderKind(str, Enum):
+    """No documentation"""
+
+    ANTHROPIC = "ANTHROPIC"
+    BEDROCK = "BEDROCK"
+    CHATGPT = "CHATGPT"
+    CUSTOM = "CUSTOM"
+    GEMINI = "GEMINI"
+    OPENAI = "OPENAI"
+    OPENROUTER = "OPENROUTER"
+    XAI = "XAI"
+
+
+class AIReasoningEffort(str, Enum):
+    """No documentation"""
+
+    HIGH = "HIGH"
+    LOW = "LOW"
+    MAX = "MAX"
+    MEDIUM = "MEDIUM"
+    MINIMAL = "MINIMAL"
+    XHIGH = "XHIGH"
 
 
 class CertificateErrorReason(str, Enum):
@@ -41,6 +115,18 @@ class CloudErrorReason(str, Enum):
 
     UNAVAILABLE = "UNAVAILABLE"
     UNEXPECTED = "UNEXPECTED"
+
+
+class CustomAIProviderAPI(str, Enum):
+    """No documentation"""
+
+    ANTHROPIC = "ANTHROPIC"
+    GEMINI = "GEMINI"
+    OPENAI_COMPLETION = "OPENAI_COMPLETION"
+    OPENAI_RESPONSE = "OPENAI_RESPONSE"
+    OPENROUTER = "OPENROUTER"
+    XAI_COMPLETION = "XAI_COMPLETION"
+    XAI_RESPONSE = "XAI_RESPONSE"
 
 
 class EnvironmentVariableKind(str, Enum):
@@ -73,6 +159,13 @@ class HostedFileStatus(str, Enum):
 
     ERROR = "ERROR"
     READY = "READY"
+
+
+class OpenAIProviderAPI(str, Enum):
+    """No documentation"""
+
+    COMPLETION = "COMPLETION"
+    RESPONSE = "RESPONSE"
 
 
 class Ordering(str, Enum):
@@ -212,6 +305,86 @@ class WorkflowKind(str, Enum):
     PASSIVE = "PASSIVE"
 
 
+class XaiProviderAPI(str, Enum):
+    """No documentation"""
+
+    COMPLETION = "COMPLETION"
+    RESPONSE = "RESPONSE"
+
+
+class AIModelCapabilitiesInput(Model):
+    """No documentation"""
+
+    compaction: AIModelCapabilitySupport
+    reasoning: AIModelCapabilitySupport
+    structuredOutput: AIModelCapabilitySupport
+    temperature: AIModelCapabilitySupport
+    toolCalling: AIModelCapabilitySupport
+
+
+class AIModelLimitsInput(Model):
+    """No documentation"""
+
+    context: Optional[int] = None
+    output: Optional[int] = None
+
+
+class AIProviderAuthApiKeyInput(Model):
+    """No documentation"""
+
+    apiKey: str
+
+
+class AIProviderAuthAwsInput(Model):
+    """No documentation"""
+
+    accessKeyId: str
+    secretAccessKey: str
+    sessionToken: Optional[str] = None
+
+
+class AIProviderAuthAwsProfileInput(Model):
+    """A profile name from the AWS configuration of the machine running Caido."""
+
+    profile: str
+
+
+class AIProviderAuthInput(Model):
+    """No documentation"""
+
+    apiKey: Optional[AIProviderAuthApiKeyInput] = None
+    aws: Optional[AIProviderAuthAwsInput] = None
+    awsProfile: Optional[AIProviderAuthAwsProfileInput] = None
+
+
+class AIProviderConfigurationInput(Model):
+    """No documentation"""
+
+    anthropic: Optional["AnthropicProviderConfigurationInput"] = None
+    bedrock: Optional["BedrockProviderConfigurationInput"] = None
+    custom: Optional["CustomAIProviderConfigurationInput"] = None
+    gemini: Optional["GeminiProviderConfigurationInput"] = None
+    openAI: Optional["OpenAIProviderConfigurationInput"] = None
+    openRouter: Optional["OpenRouterProviderConfigurationInput"] = None
+    xai: Optional["XaiProviderConfigurationInput"] = None
+
+
+class AnthropicProviderConfigurationInput(Model):
+    """No documentation"""
+
+    url: Optional[str] = None
+
+
+class BedrockProviderConfigurationInput(Model):
+    """No documentation"""
+
+    region: str
+    url: Optional[str] = Field(
+        default=None,
+        description="Requests stay signed for the region, so only a transparent proxy works.",
+    )
+
+
 class CertificateInput(Model):
     """No documentation"""
 
@@ -232,6 +405,25 @@ class ConnectionInfoInput(Model):
     host: str
     isTLS: bool
     port: int
+
+
+class CreateAIModelInput(Model):
+    """No documentation"""
+
+    capabilities: AIModelCapabilitiesInput
+    displayName: str
+    limits: Optional[AIModelLimitsInput] = None
+    name: str = Field(description="The model id sent to the provider.")
+    providerId: str
+    reasoningEfforts: Optional[List[AIReasoningEffort]] = None
+
+
+class CreateAIProviderInput(Model):
+    """No documentation"""
+
+    alias: str
+    auth: Optional[AIProviderAuthInput] = None
+    configuration: AIProviderConfigurationInput
 
 
 class CreateDNSRewriteInput(Model):
@@ -313,6 +505,13 @@ class CreateWorkflowInput(Model):
     global_: bool = Field(alias="global")
 
 
+class CustomAIProviderConfigurationInput(Model):
+    """No documentation"""
+
+    api: CustomAIProviderAPI
+    url: str
+
+
 class DNSIpResolverInput(Model):
     """No documentation"""
 
@@ -360,6 +559,12 @@ class FindingOrderInput(Model):
     ordering: Ordering
 
 
+class GeminiProviderConfigurationInput(Model):
+    """No documentation"""
+
+    url: Optional[str] = None
+
+
 class HTTPQLInput(Model):
     """No documentation"""
 
@@ -377,6 +582,19 @@ class InstallPluginPackageInput(Model):
 
     force: Optional[bool] = None
     source: "PluginPackageSource"
+
+
+class OpenAIProviderConfigurationInput(Model):
+    """No documentation"""
+
+    api: OpenAIProviderAPI
+    url: Optional[str] = None
+
+
+class OpenRouterProviderConfigurationInput(Model):
+    """No documentation"""
+
+    url: Optional[str] = None
 
 
 class PipelineStrategyInput(Model):
@@ -597,6 +815,20 @@ class StreamQLInput(Model):
     code: str
 
 
+class TestAIProviderDraftInput(Model):
+    """No documentation"""
+
+    auth: Optional[AIProviderAuthInput] = None
+    configuration: AIProviderConfigurationInput
+
+
+class TestAIProviderInput(Model):
+    """A draft or a stored provider."""
+
+    draft: Optional[TestAIProviderDraftInput] = None
+    id: Optional[str] = None
+
+
 class TestWorkflowActiveInput(Model):
     """No documentation"""
 
@@ -618,6 +850,27 @@ class TestWorkflowPassiveInput(Model):
     definition: dict
     request: RequestRawInput
     response: Optional[ResponseRawInput] = None
+
+
+class UpdateAIModelInput(Model):
+    """Omitted fields keep their value, null clears `reasoningEfforts` and `limits`."""
+
+    capabilities: Optional[AIModelCapabilitiesInput] = None
+    displayName: Optional[str] = None
+    limits: Optional[AIModelLimitsInput] = None
+    reasoningEfforts: Optional[List[AIReasoningEffort]] = None
+
+
+class UpdateAIProviderInput(Model):
+    """No documentation"""
+
+    alias: str
+    auth: Optional[AIProviderAuthInput] = Field(
+        default=None, description="Omitted to keep the stored credentials."
+    )
+    configuration: Optional[AIProviderConfigurationInput] = Field(
+        default=None, description="Omitted to keep the current configuration."
+    )
 
 
 class UpdateEnvironmentInput(Model):
@@ -697,6 +950,82 @@ class UploadHostedFileInput(Model):
 
     file: FileVar
     name: str
+
+
+class XaiProviderConfigurationInput(Model):
+    """No documentation"""
+
+    api: XaiProviderAPI
+    url: Optional[str] = None
+
+
+class AIProviderFull(Model):
+    """No documentation"""
+
+    typename: Literal["AIProvider"] = Field(alias="__typename", default="AIProvider")
+    id: str
+    alias: str
+    kind: AIProviderKind
+    api: AIProviderAPI
+    url: Optional[str] = Field(default=None)
+    region: Optional[str] = Field(default=None)
+    "Bedrock only."
+    authStatus: AIProviderAuthStatus
+    createdAt: str
+    updatedAt: str
+
+    class Meta:
+        """Meta class for AIProviderFull"""
+
+        document = "fragment AIProviderFull on AIProvider {\n  id\n  alias\n  kind\n  api\n  url\n  region\n  authStatus\n  createdAt\n  updatedAt\n  __typename\n}"
+        name = "AIProviderFull"
+        type = "AIProvider"
+
+
+class AIModelFullCapabilities(Model):
+    """No documentation"""
+
+    typename: Literal["AIModelCapabilities"] = Field(
+        alias="__typename", default="AIModelCapabilities"
+    )
+    compaction: AIModelCapabilitySupport
+    reasoning: AIModelCapabilitySupport
+    structuredOutput: AIModelCapabilitySupport
+    temperature: AIModelCapabilitySupport
+    toolCalling: AIModelCapabilitySupport
+
+
+class AIModelFullLimits(Model):
+    """No documentation"""
+
+    typename: Literal["AIModelLimits"] = Field(
+        alias="__typename", default="AIModelLimits"
+    )
+    context: Optional[int] = Field(default=None)
+    output: Optional[int] = Field(default=None)
+
+
+class AIModelFull(Model):
+    """No documentation"""
+
+    typename: Literal["AIModel"] = Field(alias="__typename", default="AIModel")
+    id: Optional[str] = Field(default=None)
+    "Only custom models have one."
+    providerId: str
+    name: str
+    "The model id sent to the provider, may contain `/`."
+    displayName: str
+    source: AIModelSource
+    capabilities: AIModelFullCapabilities
+    limits: Optional[AIModelFullLimits] = Field(default=None)
+    reasoningEfforts: Optional[List[AIReasoningEffort]] = Field(default=None)
+
+    class Meta:
+        """Meta class for AIModelFull"""
+
+        document = "fragment AIModelFull on AIModel {\n  id\n  providerId\n  name\n  displayName\n  source\n  capabilities {\n    compaction\n    reasoning\n    structuredOutput\n    temperature\n    toolCalling\n    __typename\n  }\n  limits {\n    context\n    output\n    __typename\n  }\n  reasoningEfforts\n  __typename\n}"
+        name = "AIModelFull"
+        type = "AIModel"
 
 
 class ConnectionInfoFull(Model):
@@ -2241,6 +2570,21 @@ class WorkflowUserErrorFull(UserErrorFullWorkflowUserError, Model):
         type = "WorkflowUserError"
 
 
+class AIUserErrorFull(UserErrorFullAIUserError, Model):
+    """No documentation"""
+
+    typename: Literal["AIUserError"] = Field(alias="__typename", default="AIUserError")
+    message: str
+    reason: AIErrorReason
+
+    class Meta:
+        """Meta class for AIUserErrorFull"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}"
+        name = "AIUserErrorFull"
+        type = "AIUserError"
+
+
 class FilterPresetFullHTTPQLInlineFragment(HTTPQLQueryFull, Model):
     pass
 
@@ -2689,6 +3033,446 @@ class ReplayEntryFullReplayEntryWs(ReplayEntryWsFull, ReplayEntryFullBase, Model
     typename: Literal["ReplayEntryWs"] = Field(
         alias="__typename", default="ReplayEntryWs"
     )
+
+
+class AIProviders(Model):
+    """No documentation found for this operation."""
+
+    aiProviders: List[AIProviderFull]
+
+    class Arguments(Model):
+        """Arguments for AIProviders"""
+
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for AIProviders"""
+
+        document = "fragment AIProviderFull on AIProvider {\n  id\n  alias\n  kind\n  api\n  url\n  region\n  authStatus\n  createdAt\n  updatedAt\n  __typename\n}\n\nquery AIProviders {\n  aiProviders {\n    ...AIProviderFull\n    __typename\n  }\n}"
+
+
+class AIProviderModelsAiprovidermodels(Model):
+    """No documentation"""
+
+    typename: Literal["AIProviderModels"] = Field(
+        alias="__typename", default="AIProviderModels"
+    )
+    models: List[AIModelFull]
+
+
+class AIProviderModels(Model):
+    """No documentation found for this operation."""
+
+    aiProviderModels: List[AIProviderModelsAiprovidermodels]
+
+    class Arguments(Model):
+        """Arguments for AIProviderModels"""
+
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for AIProviderModels"""
+
+        document = "fragment AIModelFull on AIModel {\n  id\n  providerId\n  name\n  displayName\n  source\n  capabilities {\n    compaction\n    reasoning\n    structuredOutput\n    temperature\n    toolCalling\n    __typename\n  }\n  limits {\n    context\n    output\n    __typename\n  }\n  reasoningEfforts\n  __typename\n}\n\nquery AIProviderModels {\n  aiProviderModels {\n    models {\n      ...AIModelFull\n      __typename\n    }\n    __typename\n  }\n}"
+
+
+class AIProviderModelsByIdAiprovidermodelsbyid(Model):
+    """No documentation"""
+
+    typename: Literal["AIProviderModels"] = Field(
+        alias="__typename", default="AIProviderModels"
+    )
+    models: List[AIModelFull]
+
+
+class AIProviderModelsById(Model):
+    """No documentation found for this operation."""
+
+    aiProviderModelsById: Optional[AIProviderModelsByIdAiprovidermodelsbyid] = Field(
+        default=None
+    )
+
+    class Arguments(Model):
+        """Arguments for AIProviderModelsById"""
+
+        providerId: str
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for AIProviderModelsById"""
+
+        document = "fragment AIModelFull on AIModel {\n  id\n  providerId\n  name\n  displayName\n  source\n  capabilities {\n    compaction\n    reasoning\n    structuredOutput\n    temperature\n    toolCalling\n    __typename\n  }\n  limits {\n    context\n    output\n    __typename\n  }\n  reasoningEfforts\n  __typename\n}\n\nquery AIProviderModelsById($providerId: ID!) {\n  aiProviderModelsById(providerId: $providerId) {\n    models {\n      ...AIModelFull\n      __typename\n    }\n    __typename\n  }\n}"
+
+
+class CreateAIProviderCreateaiproviderAliasTakenUserErrorInlineFragment(
+    AliasTakenUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIProviderCreateaiproviderAIUserErrorInlineFragment(AIUserErrorFull, Model):
+    pass
+
+
+class CreateAIProviderCreateaiproviderPermissionDeniedUserErrorInlineFragment(
+    PermissionDeniedUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIProviderCreateaiproviderCloudUserErrorInlineFragment(
+    CloudUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIProviderCreateaiproviderOtherUserErrorInlineFragment(
+    OtherUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIProviderCreateaiprovider(Model):
+    """No documentation"""
+
+    typename: Literal["CreateAIProviderPayload"] = Field(
+        alias="__typename", default="CreateAIProviderPayload"
+    )
+    provider: Optional[AIProviderFull] = Field(default=None)
+    error: Optional[
+        Union[
+            CreateAIProviderCreateaiproviderAliasTakenUserErrorInlineFragment,
+            CreateAIProviderCreateaiproviderAIUserErrorInlineFragment,
+            CreateAIProviderCreateaiproviderPermissionDeniedUserErrorInlineFragment,
+            CreateAIProviderCreateaiproviderCloudUserErrorInlineFragment,
+            CreateAIProviderCreateaiproviderOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class CreateAIProvider(Model):
+    """No documentation found for this operation."""
+
+    createAIProvider: CreateAIProviderCreateaiprovider
+
+    class Arguments(Model):
+        """Arguments for CreateAIProvider"""
+
+        input: CreateAIProviderInput
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for CreateAIProvider"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIProviderFull on AIProvider {\n  id\n  alias\n  kind\n  api\n  url\n  region\n  authStatus\n  createdAt\n  updatedAt\n  __typename\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}\n\nfragment AliasTakenUserErrorFull on AliasTakenUserError {\n  ...UserErrorFull\n  alias\n  __typename\n}\n\nfragment CloudUserErrorFull on CloudUserError {\n  ...UserErrorFull\n  cloudReason: reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment PermissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...UserErrorFull\n  permissionReason: reason\n  __typename\n}\n\nmutation CreateAIProvider($input: CreateAIProviderInput!) {\n  createAIProvider(input: $input) {\n    provider {\n      ...AIProviderFull\n      __typename\n    }\n    error {\n      __typename\n      ... on AliasTakenUserError {\n        ...AliasTakenUserErrorFull\n      }\n      ... on AIUserError {\n        ...AIUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...PermissionDeniedUserErrorFull\n      }\n      ... on CloudUserError {\n        ...CloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class UpdateAIProviderUpdateaiproviderUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIProviderUpdateaiproviderAliasTakenUserErrorInlineFragment(
+    AliasTakenUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIProviderUpdateaiproviderAIUserErrorInlineFragment(AIUserErrorFull, Model):
+    pass
+
+
+class UpdateAIProviderUpdateaiproviderPermissionDeniedUserErrorInlineFragment(
+    PermissionDeniedUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIProviderUpdateaiproviderCloudUserErrorInlineFragment(
+    CloudUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIProviderUpdateaiproviderOtherUserErrorInlineFragment(
+    OtherUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIProviderUpdateaiprovider(Model):
+    """No documentation"""
+
+    typename: Literal["UpdateAIProviderPayload"] = Field(
+        alias="__typename", default="UpdateAIProviderPayload"
+    )
+    provider: Optional[AIProviderFull] = Field(default=None)
+    error: Optional[
+        Union[
+            UpdateAIProviderUpdateaiproviderUnknownIdUserErrorInlineFragment,
+            UpdateAIProviderUpdateaiproviderAliasTakenUserErrorInlineFragment,
+            UpdateAIProviderUpdateaiproviderAIUserErrorInlineFragment,
+            UpdateAIProviderUpdateaiproviderPermissionDeniedUserErrorInlineFragment,
+            UpdateAIProviderUpdateaiproviderCloudUserErrorInlineFragment,
+            UpdateAIProviderUpdateaiproviderOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class UpdateAIProvider(Model):
+    """No documentation found for this operation."""
+
+    updateAIProvider: UpdateAIProviderUpdateaiprovider
+
+    class Arguments(Model):
+        """Arguments for UpdateAIProvider"""
+
+        id: str
+        input: UpdateAIProviderInput
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for UpdateAIProvider"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIProviderFull on AIProvider {\n  id\n  alias\n  kind\n  api\n  url\n  region\n  authStatus\n  createdAt\n  updatedAt\n  __typename\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}\n\nfragment AliasTakenUserErrorFull on AliasTakenUserError {\n  ...UserErrorFull\n  alias\n  __typename\n}\n\nfragment CloudUserErrorFull on CloudUserError {\n  ...UserErrorFull\n  cloudReason: reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment PermissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...UserErrorFull\n  permissionReason: reason\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation UpdateAIProvider($id: ID!, $input: UpdateAIProviderInput!) {\n  updateAIProvider(id: $id, input: $input) {\n    provider {\n      ...AIProviderFull\n      __typename\n    }\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on AliasTakenUserError {\n        ...AliasTakenUserErrorFull\n      }\n      ... on AIUserError {\n        ...AIUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...PermissionDeniedUserErrorFull\n      }\n      ... on CloudUserError {\n        ...CloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class DeleteAIProviderDeleteaiproviderUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class DeleteAIProviderDeleteaiproviderOtherUserErrorInlineFragment(
+    OtherUserErrorFull, Model
+):
+    pass
+
+
+class DeleteAIProviderDeleteaiprovider(Model):
+    """No documentation"""
+
+    typename: Literal["DeleteAIProviderPayload"] = Field(
+        alias="__typename", default="DeleteAIProviderPayload"
+    )
+    deletedId: Optional[str] = Field(default=None)
+    error: Optional[
+        Union[
+            DeleteAIProviderDeleteaiproviderUnknownIdUserErrorInlineFragment,
+            DeleteAIProviderDeleteaiproviderOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class DeleteAIProvider(Model):
+    """No documentation found for this operation."""
+
+    deleteAIProvider: DeleteAIProviderDeleteaiprovider
+
+    class Arguments(Model):
+        """Arguments for DeleteAIProvider"""
+
+        id: str
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for DeleteAIProvider"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation DeleteAIProvider($id: ID!) {\n  deleteAIProvider(id: $id) {\n    deletedId\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class TestAIProviderTestaiproviderUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class TestAIProviderTestaiproviderAIUserErrorInlineFragment(AIUserErrorFull, Model):
+    pass
+
+
+class TestAIProviderTestaiproviderOtherUserErrorInlineFragment(
+    OtherUserErrorFull, Model
+):
+    pass
+
+
+class TestAIProviderTestaiprovider(Model):
+    """No documentation"""
+
+    typename: Literal["TestAIProviderPayload"] = Field(
+        alias="__typename", default="TestAIProviderPayload"
+    )
+    success: Optional[bool] = Field(default=None)
+    error: Optional[
+        Union[
+            TestAIProviderTestaiproviderUnknownIdUserErrorInlineFragment,
+            TestAIProviderTestaiproviderAIUserErrorInlineFragment,
+            TestAIProviderTestaiproviderOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class TestAIProvider(Model):
+    """No documentation found for this operation."""
+
+    testAIProvider: TestAIProviderTestaiprovider
+
+    class Arguments(Model):
+        """Arguments for TestAIProvider"""
+
+        input: TestAIProviderInput
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for TestAIProvider"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation TestAIProvider($input: TestAIProviderInput!) {\n  testAIProvider(input: $input) {\n    success\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on AIUserError {\n        ...AIUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class CreateAIModelCreateaimodelUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIModelCreateaimodelNameTakenUserErrorInlineFragment(
+    NameTakenUserErrorFull, Model
+):
+    pass
+
+
+class CreateAIModelCreateaimodelAIUserErrorInlineFragment(AIUserErrorFull, Model):
+    pass
+
+
+class CreateAIModelCreateaimodelOtherUserErrorInlineFragment(OtherUserErrorFull, Model):
+    pass
+
+
+class CreateAIModelCreateaimodel(Model):
+    """No documentation"""
+
+    typename: Literal["CreateAIModelPayload"] = Field(
+        alias="__typename", default="CreateAIModelPayload"
+    )
+    model: Optional[AIModelFull] = Field(default=None)
+    error: Optional[
+        Union[
+            CreateAIModelCreateaimodelUnknownIdUserErrorInlineFragment,
+            CreateAIModelCreateaimodelNameTakenUserErrorInlineFragment,
+            CreateAIModelCreateaimodelAIUserErrorInlineFragment,
+            CreateAIModelCreateaimodelOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class CreateAIModel(Model):
+    """No documentation found for this operation."""
+
+    createAIModel: CreateAIModelCreateaimodel
+
+    class Arguments(Model):
+        """Arguments for CreateAIModel"""
+
+        input: CreateAIModelInput
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for CreateAIModel"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIModelFull on AIModel {\n  id\n  providerId\n  name\n  displayName\n  source\n  capabilities {\n    compaction\n    reasoning\n    structuredOutput\n    temperature\n    toolCalling\n    __typename\n  }\n  limits {\n    context\n    output\n    __typename\n  }\n  reasoningEfforts\n  __typename\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}\n\nfragment NameTakenUserErrorFull on NameTakenUserError {\n  ...UserErrorFull\n  name\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation CreateAIModel($input: CreateAIModelInput!) {\n  createAIModel(input: $input) {\n    model {\n      ...AIModelFull\n      __typename\n    }\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on NameTakenUserError {\n        ...NameTakenUserErrorFull\n      }\n      ... on AIUserError {\n        ...AIUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class UpdateAIModelUpdateaimodelUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class UpdateAIModelUpdateaimodelAIUserErrorInlineFragment(AIUserErrorFull, Model):
+    pass
+
+
+class UpdateAIModelUpdateaimodelOtherUserErrorInlineFragment(OtherUserErrorFull, Model):
+    pass
+
+
+class UpdateAIModelUpdateaimodel(Model):
+    """No documentation"""
+
+    typename: Literal["UpdateAIModelPayload"] = Field(
+        alias="__typename", default="UpdateAIModelPayload"
+    )
+    model: Optional[AIModelFull] = Field(default=None)
+    error: Optional[
+        Union[
+            UpdateAIModelUpdateaimodelUnknownIdUserErrorInlineFragment,
+            UpdateAIModelUpdateaimodelAIUserErrorInlineFragment,
+            UpdateAIModelUpdateaimodelOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class UpdateAIModel(Model):
+    """No documentation found for this operation."""
+
+    updateAIModel: UpdateAIModelUpdateaimodel
+
+    class Arguments(Model):
+        """Arguments for UpdateAIModel"""
+
+        id: str
+        input: UpdateAIModelInput
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for UpdateAIModel"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment AIModelFull on AIModel {\n  id\n  providerId\n  name\n  displayName\n  source\n  capabilities {\n    compaction\n    reasoning\n    structuredOutput\n    temperature\n    toolCalling\n    __typename\n  }\n  limits {\n    context\n    output\n    __typename\n  }\n  reasoningEfforts\n  __typename\n}\n\nfragment AIUserErrorFull on AIUserError {\n  ...UserErrorFull\n  message\n  reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation UpdateAIModel($id: ID!, $input: UpdateAIModelInput!) {\n  updateAIModel(id: $id, input: $input) {\n    model {\n      ...AIModelFull\n      __typename\n    }\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on AIUserError {\n        ...AIUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
+
+
+class DeleteAIModelDeleteaimodelUnknownIdUserErrorInlineFragment(
+    UnknownIdUserErrorFull, Model
+):
+    pass
+
+
+class DeleteAIModelDeleteaimodelOtherUserErrorInlineFragment(OtherUserErrorFull, Model):
+    pass
+
+
+class DeleteAIModelDeleteaimodel(Model):
+    """No documentation"""
+
+    typename: Literal["DeleteAIModelPayload"] = Field(
+        alias="__typename", default="DeleteAIModelPayload"
+    )
+    deletedId: Optional[str] = Field(default=None)
+    error: Optional[
+        Union[
+            DeleteAIModelDeleteaimodelUnknownIdUserErrorInlineFragment,
+            DeleteAIModelDeleteaimodelOtherUserErrorInlineFragment,
+        ]
+    ] = Field(default=None)
+
+
+class DeleteAIModel(Model):
+    """No documentation found for this operation."""
+
+    deleteAIModel: DeleteAIModelDeleteaimodel
+
+    class Arguments(Model):
+        """Arguments for DeleteAIModel"""
+
+        id: str
+        model_config = ConfigDict(populate_by_name=None)
+
+    class Meta:
+        """Meta class for DeleteAIModel"""
+
+        document = "fragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nmutation DeleteAIModel($id: ID!) {\n  deleteAIModel(id: $id) {\n    deletedId\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    __typename\n  }\n}"
 
 
 class GetCertificateRuntimeCertificate(Model):
@@ -6678,6 +7462,7 @@ class RunActiveWorkflow(Model):
         document = "fragment TaskMeta on Task {\n  __typename\n  id\n  createdAt\n}\n\nfragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment PermissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...UserErrorFull\n  permissionReason: reason\n  __typename\n}\n\nfragment UnknownIdUserErrorFull on UnknownIdUserError {\n  ...UserErrorFull\n  id\n  __typename\n}\n\nfragment WorkflowTaskMeta on WorkflowTask {\n  ...TaskMeta\n  workflow {\n    id\n    __typename\n  }\n  __typename\n}\n\nmutation RunActiveWorkflow($id: ID!, $input: RunActiveWorkflowInput!) {\n  runActiveWorkflow(id: $id, input: $input) {\n    error {\n      __typename\n      ... on UnknownIdUserError {\n        ...UnknownIdUserErrorFull\n      }\n      ... on PermissionDeniedUserError {\n        ...PermissionDeniedUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    task {\n      ...WorkflowTaskMeta\n      __typename\n    }\n    __typename\n  }\n}"
 
 
+AIProviderConfigurationInput.model_rebuild()
 CertificateInput.model_rebuild()
 CreateDNSRewriteInput.model_rebuild()
 CreateEnvironmentInput.model_rebuild()

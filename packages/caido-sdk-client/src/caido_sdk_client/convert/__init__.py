@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .ai import map_to_ai_model, map_to_ai_provider
 from .connection import map_to_page_info
 from .environment import map_to_environment
 from .filter import map_to_filter_preset
@@ -15,6 +16,8 @@ from .scope import map_to_scope
 from .workflow import map_to_workflow
 
 __all__ = [
+    "map_to_ai_model",
+    "map_to_ai_provider",
     "map_to_connection_info",
     "map_to_environment",
     "map_to_filter_preset",

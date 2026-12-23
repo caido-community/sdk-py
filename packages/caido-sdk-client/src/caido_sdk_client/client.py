@@ -12,6 +12,7 @@ from caido_sdk_client.logger import ConsoleLogger, Logger
 from caido_sdk_client.options import AppInfo
 from caido_sdk_client.rest import RestClient
 from caido_sdk_client.sdks import (
+    AISDK,
     DNSRewriteSDK,
     DNSUpstreamSDK,
     EnvironmentSDK,
@@ -75,6 +76,7 @@ class Client:
     graphql: GraphQLClient
     rest: RestClient
     version: Version
+    ai: AISDK
     dns_rewrite: DNSRewriteSDK
     dns_upstream: DNSUpstreamSDK
     user: UserSDK
@@ -148,6 +150,7 @@ class Client:
         self.scope = ScopeSDK(self.graphql)
         self.task = TaskSDK(self.graphql)
         self.workflow = WorkflowSDK(self.graphql)
+        self.ai = AISDK(self.graphql)
 
     async def __aenter__(self) -> Client:
         return self

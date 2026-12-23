@@ -1,5 +1,6 @@
 """Error types for the Caido SDK client."""
 
+from caido_sdk_client.errors.ai import AIUserError
 from caido_sdk_client.errors.all_errors import AllErrors
 from caido_sdk_client.errors.auth import TokenRefreshError
 from caido_sdk_client.errors.authorization import (
@@ -25,6 +26,7 @@ from caido_sdk_client.errors.health import (
     UnsupportedVersionError,
 )
 from caido_sdk_client.errors.misc import (
+    InvalidInputError,
     NotFoundUserError,
     OtherUserError,
     RankUserError,
@@ -46,6 +48,7 @@ from caido_sdk_client.errors.version import NewerVersionUserError
 from caido_sdk_client.errors.workflow import WorkflowUserError
 
 __all__ = [
+    "AIUserError",
     "AllErrors",
     "AliasTakenUserError",
     "AuthorizationUserError",
@@ -53,6 +56,7 @@ __all__ = [
     "CertificateUserError",
     "CloudUserError",
     "InstanceNotReadyError",
+    "InvalidInputError",
     "InvalidGlobTermsUserError",
     "NameTakenUserError",
     "NetworkUserError",
