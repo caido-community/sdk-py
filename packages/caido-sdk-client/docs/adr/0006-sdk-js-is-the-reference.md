@@ -30,6 +30,7 @@
 | `AIProviderAWSAuth` is an inline union of two object shapes | `AIProviderAWSCredentialsAuth` and `AIProviderAWSProfileAuth`, joined by the `AIProviderAWSAuth` alias | Each variant needs a named dataclass in Python. |
 | `CustomProviderDraft.api` uses `Exclude<...>` to drop `Bedrock` and `ChatGPTResponse` | `api: AIProviderAPI`, checked at runtime by `_to_custom_api` | Python typing cannot exclude enum members from a type. |
 | `provider.create` and `provider.test` take a discriminated union | They take the union, with no per-variant `@overload` | Every variant returns `AIProvider`, so overloads would narrow nothing (ADR 0003 rule 3). |
+| An AI provider `kind`, `api` or `authStatus` added in a later Caido is passed through as a string | Listing or reading such a provider raises a pydantic validation error | turms generates closed enums, and the generated models validate every response. |
 
 ## Considered options
 

@@ -13,7 +13,6 @@ from caido_sdk_client.graphql.__generated__.schema import (
     DeleteEnvironment,
     EnvironmentQuery,
     Environments,
-    EnvironmentVariableKind,
     SelectEnvironment,
     UpdateEnvironment,
 )
@@ -21,6 +20,7 @@ from caido_sdk_client.types import (
     CreateEnvironmentOptions,
     Environment,
     EnvironmentVariable,
+    EnvironmentVariableKind,
     UpdateEnvironmentOptions,
 )
 from caido_sdk_client.types.strings import IdLike

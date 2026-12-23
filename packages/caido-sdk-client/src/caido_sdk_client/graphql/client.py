@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Mapping
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
+import aiohttp
 from gql import Client
 from gql.graphql_request import GraphQLRequest
 from gql.transport.aiohttp import AIOHTTPTransport
@@ -44,7 +45,7 @@ class GraphQLClient:
         self._graphql_url = f"{normalized_url}/graphql"
         self._websocket_url = self._to_websocket_url(normalized_url)
         self._static_headers = dict(headers) if headers is not None else {}
-        self._timeout_seconds = int(timeout_ms / 1000) if timeout_ms is not None else 30
+        self._timeout_seconds = timeout_ms / 1000 if timeout_ms is not None else 30
         self._auth = auth
         self._user_agent = user_agent
 
@@ -67,7 +68,9 @@ class GraphQLClient:
         transport = AIOHTTPTransport(
             url=self._graphql_url,
             headers=headers,
-            timeout=self._timeout_seconds,
+            client_session_args={
+                "timeout": aiohttp.ClientTimeout(total=self._timeout_seconds)
+            },
         )
         client = Client(
             transport=transport,
