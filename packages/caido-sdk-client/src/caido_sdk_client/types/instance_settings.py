@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import deprecated
+
 # --- Current settings (output) ---
 
 
@@ -83,12 +85,10 @@ class SetOnboardingSettingsInput:
     analytic: bool
 
 
+@deprecated("Removed in Caido 0.59.0. Use `client.ai.provider` instead.")
 @dataclass(frozen=True)
 class SetAISettingsInput:
-    """Input for setting AI provider settings. Exactly one provider must be set.
-
-    Deprecated: removed in Caido 0.59.0.
-    """
+    """Input for setting AI provider settings. Exactly one provider must be set."""
 
     anthropic: SetAnthropicAISettingInput | None = None
     google: SetGoogleAISettingInput | None = None

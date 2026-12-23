@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import StrEnum
 
-from caido_sdk_client.graphql.__generated__.schema import (
-    EnvironmentVariableKind,
-)
 from caido_sdk_client.types.strings import Id
 
 __all__ = [
@@ -16,6 +14,13 @@ __all__ = [
     "CreateEnvironmentOptions",
     "UpdateEnvironmentOptions",
 ]
+
+
+class EnvironmentVariableKind(StrEnum):
+    """Kind of an environment variable."""
+
+    PLAIN = "PLAIN"
+    SECRET = "SECRET"
 
 
 @dataclass(frozen=True)

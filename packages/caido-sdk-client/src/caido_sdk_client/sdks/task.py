@@ -16,7 +16,7 @@ from caido_sdk_client.graphql.__generated__.schema import (
     WorkflowTaskMeta,
 )
 from caido_sdk_client.types.strings import Id, IdLike
-from caido_sdk_client.types.task import TaskResult
+from caido_sdk_client.types.task import TaskResult, TaskStatus
 from caido_sdk_client.utils.async_iterable import (
     filter_async_iterable,
     map_async_iterable,
@@ -65,7 +65,7 @@ class TaskSDK:
                 error_payload = {"code": getattr(ft.error, "code", "") or ""}
             return TaskResult(
                 task=task,
-                status=ft.status,
+                status=TaskStatus(ft.status),
                 error=error_payload,
             )
 

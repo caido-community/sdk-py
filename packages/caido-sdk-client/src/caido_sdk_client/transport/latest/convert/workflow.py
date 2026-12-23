@@ -18,6 +18,7 @@ from caido_sdk_client.types.workflow import (
     TestWorkflowConvertResult,
     TestWorkflowHttpResult,
     Workflow,
+    WorkflowKind,
 )
 
 
@@ -26,7 +27,7 @@ def map_to_workflow(node: WorkflowFull) -> Workflow:
     return Workflow(
         id=Id(node.id),
         name=node.name,
-        kind=node.kind,
+        kind=WorkflowKind(node.kind),
         definition=node.definition,
         enabled=node.enabled,
         global_=node.global_,

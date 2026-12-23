@@ -92,6 +92,7 @@ from caido_sdk_client.types import (
     GoogleAISetting,
     GuestUser,
     HostedFile,
+    HostedFileStatus,
     Httpql,
     HttpqlLike,
     Id,
@@ -151,6 +152,7 @@ from caido_sdk_client.types import (
     UserSubscription,
     Versioned,
     Workflow,
+    WorkflowKind,
     versioned,
 )
 from caido_sdk_client.version import Version
@@ -201,6 +203,7 @@ __all__ = [
     "FilterSDK",
     "Finding",
     "HostedFile",
+    "HostedFileStatus",
     "HostedFileSDK",
     "FindingSDK",
     "FindingsListBuilder",
@@ -291,6 +294,7 @@ __all__ = [
     "CreateWorkflowOptions",
     "UpdateWorkflowOptions",
     "Workflow",
+    "WorkflowKind",
     "WorkflowSDK",
     "WorkflowTask",
     "versioned",

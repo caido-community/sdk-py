@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from caido_sdk_client.graphql.__generated__.schema import (
     RequestFull,
@@ -33,7 +33,7 @@ def map_to_request(node: RequestFull) -> Request:
             id=Id(node.metadata.id),
             color=node.metadata.color,
         ),
-        created_at=datetime.fromtimestamp(node.createdAt / 1000.0),
+        created_at=datetime.fromtimestamp(node.createdAt / 1000, tz=timezone.utc),
         raw=decode_blob(raw_val),
     )
 
@@ -46,7 +46,7 @@ def map_to_response(node: ResponseFull) -> Response:
         status_code=node.statusCode,
         roundtrip_time=node.roundtripTime,
         length=node.length,
-        created_at=datetime.fromtimestamp(node.createdAt / 1000.0),
+        created_at=datetime.fromtimestamp(node.createdAt / 1000, tz=timezone.utc),
         raw=decode_blob(raw_val),
     )
 

@@ -23,27 +23,28 @@ async def original_instance_settings(
     yield original
     # Restore analytics and onboarding
     await caido.instance.settings.set_analytics(
-        SetAnalyticsSettingsInput(enabled=original.analytics.enabled)
+        SetAnalyticsSettingsInput(enabled=original.analytics.local)
     )
     await caido.instance.settings.set_onboarding(
         SetOnboardingSettingsInput(analytic=original.onboarding.analytic)
     )
 
 
+# `enabled` is `local and cloud`, so only `local` reflects this write.
 @pytest.mark.usefixtures("original_instance_settings")
 async def test_read_and_update_instance_settings(caido: Client) -> None:
     """Read and update instance settings (analytics and onboarding)."""
     original = await caido.instance.settings.get()
-    assert isinstance(original.analytics.enabled, bool)
+    assert isinstance(original.analytics.local, bool)
     assert isinstance(original.onboarding.analytic, bool)
 
-    next_analytics = not original.analytics.enabled
+    next_analytics = not original.analytics.local
     next_onboarding = not original.onboarding.analytic
 
     analytics_updated = await caido.instance.settings.set_analytics(
         SetAnalyticsSettingsInput(enabled=next_analytics)
     )
-    assert analytics_updated.analytics.enabled is next_analytics
+    assert analytics_updated.analytics.local is next_analytics
 
     onboarding_updated = await caido.instance.settings.set_onboarding(
         SetOnboardingSettingsInput(analytic=next_onboarding)
