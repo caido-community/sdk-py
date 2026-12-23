@@ -5,6 +5,7 @@ from __future__ import annotations
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from gql import Client
 from gql.transport.exceptions import TransportQueryError
 
 from caido_sdk_client.errors.authorization import AuthorizationUserError
@@ -17,7 +18,6 @@ def _make_auth_mock(*, can_refresh: bool = True) -> MagicMock:
     auth.get_access_token.return_value = "test-token"
     auth.can_refresh.return_value = can_refresh
     auth.refresh = AsyncMock()
-    auth.on_token_refresh.return_value = lambda: None
     return auth
 
 
@@ -68,7 +68,7 @@ async def test_graphql_execute_retries_on_auth_error_and_succeeds() -> None:
             raise _make_auth_query_error()
         return {"data": "success"}
 
-    with patch.object(client._http_client, "execute_async", side_effect=mock_execute):
+    with patch.object(Client, "execute_async", side_effect=mock_execute):
         result = await client._execute("query { test }", None)
 
     assert result == {"data": "success"}
@@ -81,7 +81,7 @@ async def test_graphql_execute_does_not_retry_when_cannot_refresh() -> None:
     client = GraphQLClient("http://localhost:8080", auth)
 
     with patch.object(
-        client._http_client,
+        Client,
         "execute_async",
         side_effect=_make_auth_query_error(),
     ):
@@ -96,7 +96,7 @@ async def test_graphql_execute_does_not_retry_twice() -> None:
     client = GraphQLClient("http://localhost:8080", auth)
 
     with patch.object(
-        client._http_client,
+        Client,
         "execute_async",
         side_effect=_make_auth_query_error(),
     ):
@@ -111,7 +111,7 @@ async def test_graphql_execute_does_not_retry_on_non_auth_error() -> None:
     client = GraphQLClient("http://localhost:8080", auth)
 
     with patch.object(
-        client._http_client,
+        Client,
         "execute_async",
         side_effect=_make_non_auth_query_error(),
     ):
@@ -126,7 +126,7 @@ async def test_graphql_execute_no_retry_without_errors_list() -> None:
     client = GraphQLClient("http://localhost:8080", auth)
 
     exc = TransportQueryError("bare error", errors=None)
-    with patch.object(client._http_client, "execute_async", side_effect=exc):
+    with patch.object(Client, "execute_async", side_effect=exc):
         with pytest.raises(OperationUserError):
             await client._execute("query { test }", None)
 

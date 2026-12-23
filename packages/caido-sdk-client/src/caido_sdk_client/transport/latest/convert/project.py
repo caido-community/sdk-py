@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from caido_sdk_client.graphql.__generated__.schema import ProjectFull
-from caido_sdk_client.types import Project
+from caido_sdk_client.types import Project, ProjectStatus
 from caido_sdk_client.types.strings import Id
 
 
@@ -15,7 +15,7 @@ def map_to_project(node: ProjectFull) -> Project:
         id=Id(node.id),
         name=node.name,
         path=node.path,
-        status=node.status,
+        status=ProjectStatus(node.status),
         temporary=node.temporary,
         created_at=datetime.fromisoformat(node.createdAt),
         updated_at=datetime.fromisoformat(node.updatedAt),

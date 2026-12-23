@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from caido_sdk_client.graphql.__generated__.schema import FindingFull
 from caido_sdk_client.types.finding import Finding
@@ -21,5 +21,5 @@ def map_to_finding(node: FindingFull) -> Finding:
         host=node.host,
         path=node.path,
         hidden=node.hidden,
-        created_at=datetime.fromtimestamp(node.createdAt / 1000.0),
+        created_at=datetime.fromtimestamp(node.createdAt / 1000, tz=timezone.utc),
     )

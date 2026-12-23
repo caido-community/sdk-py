@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Literal, TypeAlias, Union
 
 from typing_extensions import deprecated
 
-from caido_sdk_client.graphql.__generated__.schema import TaskStatus
 from caido_sdk_client.types.network import ConnectionInfoInput
 from caido_sdk_client.types.strings import IdLike
+from caido_sdk_client.types.task import TaskStatus
 
 if TYPE_CHECKING:
     from caido_sdk_client.sdks.replay_entry import (

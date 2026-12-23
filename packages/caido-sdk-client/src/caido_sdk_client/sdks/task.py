@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import builtins
-from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
@@ -17,12 +17,11 @@ from caido_sdk_client.graphql.__generated__.schema import (
     ReplayTaskMeta,
     TaskMetaBase,
     Tasks,
-    TaskStatus,
     WorkflowTaskMeta,
 )
 from caido_sdk_client.types.replay_session import ReplaySessionKind
 from caido_sdk_client.types.strings import Id, IdLike
-from caido_sdk_client.types.task import TaskResult
+from caido_sdk_client.types.task import TaskResult, TaskStatus
 from caido_sdk_client.utils.async_iterable import filter_async_iterable
 from caido_sdk_client.utils.errors import handle_graphql_error
 
@@ -71,7 +70,7 @@ class TaskSDK:
                 continue
             yield TaskResult(
                 task=Task(self._graphql, finished.task),
-                status=finished.status,
+                status=TaskStatus(finished.status),
                 error={"code": finished.error.code}
                 if finished.error is not None
                 else None,
@@ -152,15 +151,14 @@ class ReplayTask(Task):
         """Wait for the task to finish and return its entry."""
         if self._result is None:
             self._result = asyncio.ensure_future(self._wait_for_entry())
-        return await self._result
+        return await asyncio.shield(self._result)
 
     async def _wait_for_entry(self) -> ReplayEntryHttp:
         finished = self._graphql.subscribe(FinishedTask.Meta.document)
         try:
             end = await self._wait_for_end(finished)
         finally:
-            if isinstance(finished, AsyncGenerator):
-                await finished.aclose()
+            await finished.aclose()
 
         entry = await self._entry_sdk.get(self.replay_entry_id, ReplaySessionKind.HTTP)
         if entry is None:
@@ -199,7 +197,7 @@ class ReplayTask(Task):
                     isinstance(payload.task, TaskMetaBase)
                     and payload.task.id == self.id
                 ):
-                    return _ReplayTaskFinished(status=payload.status)
+                    return _ReplayTaskFinished(status=TaskStatus(payload.status))
                 next_event = asyncio.ensure_future(anext(finished))
             return _ReplayTaskEnded()
         finally:

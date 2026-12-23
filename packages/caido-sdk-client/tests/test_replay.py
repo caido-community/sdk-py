@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 import pytest
 from caido_sdk_client import Client
 from caido_sdk_client.types import (
@@ -33,6 +35,19 @@ async def test_replay_session_send(caido: Client) -> None:
     assert fetched is not None
     assert fetched.id == entry.id
     assert await caido.replay.entry.get(entry.id, ReplaySessionKind.WS) is None
+
+
+@pytest.mark.usefixtures("test_project")
+async def test_replay_task_wait_survives_a_cancelled_wait(caido: Client) -> None:
+    """Cancelling one wait() leaves the task for the next one."""
+    session = await create_mock_replay_session(client=caido)
+    task = await session.start(instance_request("/health"))
+
+    with pytest.raises(asyncio.TimeoutError):
+        await asyncio.wait_for(task.wait(), timeout=0)
+
+    entry = await task.wait()
+    assert entry.response is not None
 
 
 @pytest.mark.usefixtures("test_project")

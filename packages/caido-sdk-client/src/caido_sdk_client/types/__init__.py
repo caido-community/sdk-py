@@ -67,7 +67,7 @@ from .filter import (
     UpdateFilterPresetOptions,
 )
 from .finding import CreateFindingOptions, Finding, UpdateFindingOptions
-from .hosted_file import HostedFile, UploadHostedFileOptions
+from .hosted_file import HostedFile, HostedFileStatus, UploadHostedFileOptions
 from .instance_settings import (
     AnalyticsSettings,
     AnthropicAISetting,
@@ -156,6 +156,7 @@ from .workflow import (
     TestWorkflowResponse,
     UpdateWorkflowOptions,
     Workflow,
+    WorkflowKind,
 )
 
 __all__ = [
@@ -257,6 +258,7 @@ __all__ = [
     "FilterPreset",
     "Finding",
     "HostedFile",
+    "HostedFileStatus",
     "GuestUser",
     "InstallPluginPackageOptions",
     "InstallPluginPackageSourceFile",
@@ -313,5 +315,6 @@ __all__ = [
     "TransportVersion",
     "Versioned",
     "Workflow",
+    "WorkflowKind",
     "versioned",
 ]

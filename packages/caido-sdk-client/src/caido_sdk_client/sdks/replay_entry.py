@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Literal, Protocol, TypeAlias, overload
 
 from caido_sdk_client.convert.blob import decode_blob
@@ -83,7 +83,7 @@ class ReplayEntrySDK:
         if result.replayEntry is None:
             return None
         entry = to_replay_entry(versioned(TransportVersion.V0_59_1, result.replayEntry))
-        return entry if is_entry_of_kind(entry, kind) else None
+        return entry if entry.kind == kind else None
 
 
 def to_replay_entry(fragment: ReplayEntryVersionedFragment) -> AnyReplayEntry:
@@ -102,11 +102,6 @@ def to_replay_entry(fragment: ReplayEntryVersionedFragment) -> AnyReplayEntry:
                     return ReplayEntryUnknown(data)
 
 
-def is_entry_of_kind(entry: AnyReplayEntry, kind: ReplaySessionKind) -> bool:
-    """Whether the entry belongs to a session of the given kind."""
-    return entry.kind == kind
-
-
 class ReplayEntryBase:
     """Fields shared by every kind of replay entry."""
 
@@ -120,7 +115,7 @@ class ReplayEntryBase:
     ) -> None:
         self.id = Id(data.id)
         self.session_id = Id(data.session.id)
-        self.created_at = datetime.fromtimestamp(data.createdAt / 1000.0)
+        self.created_at = datetime.fromtimestamp(data.createdAt / 1000, tz=timezone.utc)
         self.error = data.error
 
 
