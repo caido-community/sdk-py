@@ -19,7 +19,7 @@ from caido_sdk_client.types.replay_session import (
 
 def map_to_pipeline_strategy(
     node: PipelineStrategyFull,
-) -> PipelineStrategyOptions | None:
+) -> PipelineStrategyOptions:
     """Convert a PipelineStrategyFull fragment to public pipeline strategy options."""
     match node:
         case PipelineStrategyFullPipelineStrategySequential():
@@ -35,8 +35,6 @@ def map_to_pipeline_strategy(
                 convert_to_http2=node.convertToHttp2,
                 failure_behavior=PipelineFailureBehavior(node.failureBehavior.value),
             )
-        case _:
-            return None
 
 
 def to_pipeline_strategy_input(strategy: PipelineStrategyOptions) -> dict[str, object]:

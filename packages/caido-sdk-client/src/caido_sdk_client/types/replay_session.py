@@ -9,9 +9,9 @@ from typing import TYPE_CHECKING, Literal, TypeAlias, Union
 
 from typing_extensions import deprecated
 
-from caido_sdk_client.graphql.__generated__.schema import TaskStatus
 from caido_sdk_client.types.network import ConnectionInfoInput
 from caido_sdk_client.types.strings import Id, IdLike
+from caido_sdk_client.types.task import TaskStatus
 
 if TYPE_CHECKING:
     from caido_sdk_client.sdks.replay_entry import (
@@ -241,8 +241,7 @@ PipelineStrategyOptions: TypeAlias = (
 class ReplaySessionPipelineSettings:
     """Settings a pipeline session sends its requests with."""
 
-    strategy: PipelineStrategyOptions | None
-    """None when Caido uses a strategy this version of the SDK does not know."""
+    strategy: PipelineStrategyOptions
     update_content_length: bool
     strip_http2_connection_headers: bool
 

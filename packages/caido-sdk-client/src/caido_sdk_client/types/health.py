@@ -45,7 +45,7 @@ class ReadyOptions:
     """Maximum number of retries before giving up."""
 
     timeout: int = 5000
-    """Overall timeout in milliseconds."""
+    """Per-request timeout in milliseconds."""
 
 
 @dataclass(frozen=True, slots=True)

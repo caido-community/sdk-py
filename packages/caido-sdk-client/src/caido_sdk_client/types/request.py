@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
 from caido_sdk_client.types.strings import Id
 
@@ -11,6 +12,18 @@ RequestOrderField = (
     str  # "ext" | "host" | "id" | "method" | "path" | "query" | "created_at" | "source"
 )
 ResponseOrderField = str  # "length" | "roundtrip" | "code"
+
+
+class RequestSource(StrEnum):
+    """Where a request comes from."""
+
+    AUTOMATE = "AUTOMATE"
+    IMPORT = "IMPORT"
+    INTERCEPT = "INTERCEPT"
+    PLUGIN = "PLUGIN"
+    REPLAY = "REPLAY"
+    SAMPLE = "SAMPLE"
+    WORKFLOW = "WORKFLOW"
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,9 +98,9 @@ class CreateRequestOptions:
     """The query string of the request."""
     raw: bytes
     """The raw request bytes."""
-    source: str
+    source: RequestSource
     """The source of the request."""
-    response: bytes | None = None
-    """The raw response bytes, if any."""
+    is_tls: bool = False
+    """Whether the request was sent over TLS."""
     sni: str | None = None
     """The SNI hostname, if any."""

@@ -14,7 +14,7 @@ Mirrors `@caido/sdk-client` 0.6.0.
 
 - Caido 0.59.1 is the oldest supported release. `client.connect()` raises `UnsupportedVersionError` on older instances.
 - The replay namespaces are singular: `client.replay.sessions`, `client.replay.entries` and `client.replay.collections` are now `client.replay.session`, `client.replay.entry` and `client.replay.collection`.
-- `client.replay.session.create()` takes one options class per kind: `CreateReplaySessionHttpOptions`, `CreateReplaySessionWsOptions` or `CreateReplaySessionPipelineOptions`. A request is `ReplayRequestSourceRaw` or `ReplayRequestSourceId`, and `raw` takes the request itself, not base64. Pipelines take `requests` and an optional `strategy`.
+- `client.replay.session.create()` takes one options class per kind: `CreateReplaySessionHttpOptions`, `CreateReplaySessionWsOptions` or `CreateReplaySessionPipelineOptions`. A request is `ReplayRequestSourceRaw` or `ReplayRequestSourceId`. Pipelines take `requests` and an optional `strategy`.
 - `ReplaySession` and `ReplayEntry` are replaced by one class per kind: `ReplaySessionHttp`, `ReplaySessionWs` and `ReplaySessionPipeline`, and `ReplayEntryHttp`, `ReplayEntryWs` and `ReplayEntryPipeline`. Narrow `AnyReplaySession` and `AnyReplayEntry` with `kind` or `isinstance`.
 - `client.replay.entry.get(id, kind)` takes the session kind, and returns `None` for an entry of another kind.
 - `ReplaySession.set_active_entry()` is removed. Use `client.replay.session.set_active_entry(id, entry_id)`.
@@ -22,7 +22,9 @@ Mirrors `@caido/sdk-client` 0.6.0.
 - `InstanceSettings.ai` and `AISettings` are removed, and `client.instance.settings.set_ai()` raises, because Caido 0.59.0 removed AI settings from instance settings. Use `client.ai.provider`.
 - `CreateReplaySessionPipelineOptions` requires `requests`.
 - `PluginPackage` takes the plugin event bus in its constructor.
-- String inputs (raw requests, workflow inputs and WebSocket text) are sent as UTF-8. Pass `bytes` to send exact bytes.
+- An empty raw value, such as an empty workflow output, is `b""` instead of `None`.
+- `TaskStatus`, `ProjectStatus`, `HostedFileStatus`, `WorkflowKind` and `EnvironmentVariableKind` are SDK enums instead of generated ones. Their values do not change.
+- Dates read from millisecond timestamps (requests, findings, replay entries and WebSocket messages) are timezone-aware UTC instead of naive local time.
 
 ### Added
 
@@ -33,7 +35,7 @@ Mirrors `@caido/sdk-client` 0.6.0.
 - `ReplaySessionPipeline.send(requests=None)` sends requests together and returns a `ReplayEntryPipeline` with one HTTP entry per request, in order.
 - `entries()` on each session kind returns entries of that kind.
 - `ReplaySessionUnknown` and `ReplayEntryUnknown` stand for session and entry kinds that this version of the SDK does not know.
-- `ReplaySessionKind`, `PipelineStrategy`, `PipelineFailureBehavior`, `ReplayWsMessageDirection`, `ReplayWsMessageFormat` and `AIProviderAuthKind` enums.
+- `ReplaySessionKind`, `PipelineStrategy`, `PipelineFailureBehavior`, `ReplayWsMessageDirection`, `ReplayWsMessageFormat`, `AIProviderAuthKind` and `RequestSource` enums.
 - `client.request.create()` creates a request.
 - `PluginPackage.subscribe_event()` streams events a plugin backend sends.
 - The client sends a descriptive `User-Agent` on every request. Pass `app=AppInfo(name, version)` to `Client` to add your application to it.
@@ -45,5 +47,5 @@ Mirrors `@caido/sdk-client` 0.6.0.
 ### Fixed
 
 - `client.dns_rewrite.create()` used GraphQL type names that current Caido releases do not define.
-- Strings with characters above U+00FF, such as emoji, are encoded correctly when they are sent.
 - Several GraphQL operations running at the same time, such as a WebSocket message stream next to a task wait, no longer fail with `TransportAlreadyConnected`.
+- A timeout under one second, such as `Client(url, timeout_ms=500)`, is applied instead of disabling the timeout.

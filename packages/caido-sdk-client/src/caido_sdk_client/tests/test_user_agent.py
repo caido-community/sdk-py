@@ -100,10 +100,6 @@ def test_detect_agent_prefers_a_tool_specific_variable_over_agent() -> None:
     assert detect_agent(env, False) == "gemini-cli"
 
 
-def test_detect_runtime_returns_none_without_an_implementation() -> None:
-    assert detect_runtime(None) is None
-
-
 def test_detect_runtime_detects_cpython() -> None:
     implementation = _Implementation(name="cpython", version=(3, 13, 1, "final", 0))
 

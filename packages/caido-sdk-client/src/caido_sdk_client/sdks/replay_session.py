@@ -625,6 +625,8 @@ class ReplaySessionHttp(ReplaySessionBase):
         Without a request, sends what the session holds, like the Send button
         in Caido. The request replaces the session draft, and the options are
         saved to the session settings.
+        Wait for one send to return before starting another on the same
+        session, because each send replaces the draft.
 
         Example:
             entry = await session.send(

@@ -206,9 +206,6 @@ class RequestSDK:
     async def create(self, options: CreateRequestOptions) -> RequestResponseOpt:
         """Create a request.
 
-        Args:
-            options: The options for the creation.
-
         Returns:
             The created request and optional response.
         """
@@ -220,7 +217,7 @@ class RequestSDK:
             "query": options.query,
             "raw": encode_blob(options.raw),
             "source": options.source,
-            "isTls": False,
+            "isTls": options.is_tls,
         }
         if options.sni is not None:
             input["sni"] = options.sni
@@ -229,5 +226,5 @@ class RequestSDK:
         )
         request = await self.get(CreateRequest.model_validate(raw).createRequest.id)
         if request is None:
-            raise MissingExpectedValueError("createRequest.request")
+            raise MissingExpectedValueError("request")
         return request

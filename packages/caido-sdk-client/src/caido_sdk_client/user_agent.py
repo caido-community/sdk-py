@@ -142,9 +142,7 @@ def detect_agent(env: Mapping[str, str], is_interactive: bool) -> str | None:
     return _read_named_agent(env.get("AGENT"))
 
 
-def detect_runtime(implementation: RuntimeImplementation | None) -> Product | None:
-    if implementation is None:
-        return None
+def detect_runtime(implementation: RuntimeImplementation) -> Product:
     return Product(
         name=implementation.name,
         version=".".join(str(part) for part in implementation.version[:3]),
@@ -175,11 +173,8 @@ def format_user_agent(
     return " ".join(product for product in formatted if product is not None)
 
 
-def build_user_agent(app: AppInfo | None = None) -> str | None:
+def build_user_agent(app: AppInfo | None = None) -> str:
     runtime = detect_runtime(sys.implementation)
-    if runtime is None:
-        return None
-
     is_interactive = sys.stdout is not None and sys.stdout.isatty()
     agent = detect_agent(os.environ, is_interactive)
 

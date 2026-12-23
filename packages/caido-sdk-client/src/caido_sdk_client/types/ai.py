@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Literal, TypeAlias
@@ -83,7 +83,7 @@ class AIProviderAuthKind(StrEnum):
 class AIProviderAPIKeyAuth:
     """API key of an AI provider."""
 
-    api_key: str
+    api_key: str = field(repr=False)
     kind: Literal[AIProviderAuthKind.API_KEY] = AIProviderAuthKind.API_KEY
 
 
@@ -93,8 +93,8 @@ class AIProviderAWSCredentialsAuth:
 
     region: str
     access_key_id: str
-    secret_access_key: str
-    session_token: str | None = None
+    secret_access_key: str = field(repr=False)
+    session_token: str | None = field(default=None, repr=False)
     kind: Literal[AIProviderAuthKind.AWS] = AIProviderAuthKind.AWS
 
 
@@ -109,7 +109,7 @@ class AIProviderAWSProfileAuth:
 
 
 AIProviderAWSAuth: TypeAlias = AIProviderAWSCredentialsAuth | AIProviderAWSProfileAuth
-"""AWS credentials and region of a Bedrock provider."""
+"""AWS credentials or an AWS profile, with the region of a Bedrock provider."""
 
 AIProviderAuth: TypeAlias = AIProviderAPIKeyAuth | AIProviderAWSAuth
 """Credentials of an AI provider. Bedrock providers take AWS auth, every other

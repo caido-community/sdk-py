@@ -91,11 +91,6 @@ async def open_echo_ws(*, client: Client) -> ReplayWsTask:
 
 async def create_mock_replay_session(*, client: Client) -> ReplaySessionHttp:
     """Create an HTTP replay session that requests the instance under test."""
-    request = instance_request("/health")
     return await client.replay.session.create(
-        CreateReplaySessionHttpOptions(
-            request=ReplayRequestSourceRaw(
-                raw=request.raw, connection=request.connection
-            ),
-        )
+        CreateReplaySessionHttpOptions(request=instance_source("/health"))
     )

@@ -26,21 +26,33 @@ class PluginEventBus:
 
     def __init__(self, graphql: GraphQLClient) -> None:
         self._graphql = graphql
-        self._listeners: set[asyncio.Queue[PluginEvent | None]] = set()
+        self._listeners: set[asyncio.Queue[PluginEvent | Exception | None]] = set()
         self._upstream: asyncio.Task[None] | None = None
 
-    async def subscribe(
+    def subscribe(
         self, plugin_id: str, event_name: str
     ) -> AsyncGenerator[list[Json], None]:
         """Subscribe to a single `(plugin_id, event_name)` stream.
 
-        Yields the raw JSON args for each event.
+        Yields the raw JSON args for each event. Events emitted after this call
+        are kept until the caller iterates. Raises the error that ended the
+        upstream subscription, if any.
         """
-        queue: asyncio.Queue[PluginEvent | None] = asyncio.Queue()
+        queue: asyncio.Queue[PluginEvent | Exception | None] = asyncio.Queue()
         self._listeners.add(queue)
         self._ensure_upstream()
+        return self._listen(queue, plugin_id, event_name)
+
+    async def _listen(
+        self,
+        queue: asyncio.Queue[PluginEvent | Exception | None],
+        plugin_id: str,
+        event_name: str,
+    ) -> AsyncGenerator[list[Json], None]:
         try:
             while (event := await queue.get()) is not None:
+                if isinstance(event, Exception):
+                    raise event
                 if event.pluginId == plugin_id and event.eventName == event_name:
                     yield [json.loads(arg) for arg in event.eventArgs]
         finally:
@@ -61,6 +73,7 @@ class PluginEventBus:
 
     async def _run_upstream(self) -> None:
         upstream = asyncio.current_task()
+        end: Exception | None = None
         try:
             async for result in self._graphql.subscribe(
                 CreatedPluginEvent.Meta.document
@@ -68,11 +81,10 @@ class PluginEventBus:
                 event = CreatedPluginEvent.model_validate(result).createdPluginEvent
                 for listener in self._listeners:
                     listener.put_nowait(event)
-        except Exception:
-            # The finally block ends every listener, so they see the upstream end.
-            pass
+        except Exception as error:
+            end = error
         finally:
             if self._upstream is upstream:
                 self._upstream = None
                 for listener in self._listeners:
-                    listener.put_nowait(None)
+                    listener.put_nowait(end)

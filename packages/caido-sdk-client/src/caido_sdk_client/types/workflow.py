@@ -4,11 +4,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Literal
 
-from caido_sdk_client.graphql.__generated__.schema import WorkflowKind
 from caido_sdk_client.types.network import ConnectionInfoInput
 from caido_sdk_client.types.strings import Id, IdLike
+
+
+class WorkflowKind(StrEnum):
+    """Kind of a workflow."""
+
+    ACTIVE = "ACTIVE"
+    CONVERT = "CONVERT"
+    PASSIVE = "PASSIVE"
 
 
 @dataclass(frozen=True)

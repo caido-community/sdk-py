@@ -77,9 +77,17 @@ class Client:
         """Create a client.
 
         Args:
+            url: URL of the Caido instance.
+            auth: How to authenticate. Without it, `connect()` starts the
+                authentication flow.
+            headers: Extra headers sent with every GraphQL request over HTTP.
+            timeout_ms: Per-request timeout in milliseconds.
+            logger: Receives the SDK logs. Defaults to the console.
+            version: Version of the instance, when already known. Defaults to
+                reading `/health`.
             app: Identifies your application to the Caido instance. Sent at the
-                start of the ``User-Agent`` header, before the SDK's own name and
-                version. Example: ``AppInfo(name="my-tool", version="1.2.0")``.
+                start of the `User-Agent` header, before the SDK's own name and
+                version. Example: `AppInfo(name="my-tool", version="1.2.0")`.
         """
         self._url = url.rstrip("/")
         self._logger = logger or ConsoleLogger()

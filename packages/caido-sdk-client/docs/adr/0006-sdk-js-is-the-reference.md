@@ -33,10 +33,12 @@
 | `ReplayPreprocessor`, `ReplayRequestSource` and `PipelineStrategyOptions` are inline unions of object shapes | One named dataclass per variant (`ReplayPrefixPreprocessor`, `ReplayRequestSourceRaw`, `PipelineStrategySequentialOptions`, ...), joined by the union alias | Each variant needs a named dataclass in Python. |
 | `ReplayEntryOfKind<K>` narrows entries by `kind` | `replay.entry.get()` has one `@overload` per `ReplaySessionKind`; `ReplaySessionEntriesListBuilder` and `ReplayTask` are generic on the entry class and check it with `isinstance` | Python typing cannot map an enum member to a class. |
 | `ReplaySessionUnknown` and `ReplayEntryUnknown` carry the shared fields (`id`, `name`, ...) | They carry only `kind` and `typename`; `task.list()` and `task.finished()` skip tasks of unknown kinds | turms catch-all models for unknown types keep only `__typename`. |
-| `mapToPipelineStrategy` and `mapToReplayWsMessage` return `undefined` for a strategy or message format the SDK does not know | They return `None` only for the members the schema has today; a new strategy or format fails validation | turms generates no catch-all model for a GraphQL union and closed enums for GraphQL enums. |
+| `mapToPipelineStrategy` and `mapToReplayWsMessage` return `undefined` for a strategy or message format the SDK does not know | A strategy or format added in a later Caido fails validation, so `ReplaySessionPipelineSettings.strategy` is never `None` | turms generates no catch-all model for a GraphQL union and closed enums for GraphQL enums. |
 | `utils/optional.ts` (`isPresent`, `isAbsent`) | `is None` and `is not None` | Python has one absent value. |
 | `client.health()` takes no options | `client.health(*, timeout=None)` | sdk-py released the `timeout` argument before this port; removing it would break callers. |
 | `callFunction` and `subscribeEvent` take an input object or a name, typed by `PluginPackageSpec` | `call_function(name, *, manifest_id, arguments)` and `subscribe_event(name, *, manifest_id)`, untyped JSON | Keyword arguments replace the input object; Python has no counterpart to the `PluginPackageSpec` mapped types. |
+| `CreateRequestOptions` has `response`, and `request.create()` always sends `isTls: false` | `CreateRequestOptions` has `is_tls` and no `response` | sdk-js never sends `response` and stores HTTPS requests as HTTP. Remove this row once sdk-js is fixed. |
+| An AI provider `kind`, `api` or `authStatus` added in a later Caido is passed through as a string | Listing or reading such a provider raises a pydantic validation error | turms generates closed enums, and the generated models validate every response. |
 
 ## Considered options
 
