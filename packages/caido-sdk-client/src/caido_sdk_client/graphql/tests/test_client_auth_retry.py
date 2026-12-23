@@ -18,7 +18,6 @@ def _make_auth_mock(*, can_refresh: bool = True) -> MagicMock:
     auth.get_access_token.return_value = "test-token"
     auth.can_refresh.return_value = can_refresh
     auth.refresh = AsyncMock()
-    auth.on_token_refresh.return_value = lambda: None
     return auth
 
 

@@ -68,7 +68,7 @@ from .filter import (
 )
 from .finding import CreateFindingOptions, Finding, UpdateFindingOptions
 from .health import ConnectOptions, Health, ReadyOptions
-from .hosted_file import HostedFile, UploadHostedFileOptions
+from .hosted_file import HostedFile, HostedFileStatus, UploadHostedFileOptions
 from .instance_settings import (
     AnalyticsSettings,
     AnthropicAISetting,
@@ -136,6 +136,7 @@ from .request import (
     RequestGetOptions,
     RequestMetadata,
     RequestResponseOpt,
+    RequestSource,
     Response,
 )
 from .scope import CreateScopeOptions, Scope, UpdateScopeOptions
@@ -168,6 +169,7 @@ from .workflow import (
     TestWorkflowResponse,
     UpdateWorkflowOptions,
     Workflow,
+    WorkflowKind,
 )
 
 __all__ = [
@@ -282,6 +284,7 @@ __all__ = [
     "HostedFile",
     "ConnectOptions",
     "ReadyOptions",
+    "HostedFileStatus",
     "GuestUser",
     "InstallPluginPackageOptions",
     "InstallPluginPackageSourceFile",
@@ -298,6 +301,7 @@ __all__ = [
     "Project",
     "ProjectStatus",
     "Request",
+    "RequestSource",
     "CreateRequestOptions",
     "RequestGetOptions",
     "RequestMetadata",
@@ -339,5 +343,6 @@ __all__ = [
     "TransportVersion",
     "Versioned",
     "Workflow",
+    "WorkflowKind",
     "versioned",
 ]

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import AsyncIterator
-from typing import Any
 
 from caido_sdk_client.errors import NotFoundUserError, PluginFunctionCallError
 from caido_sdk_client.errors.sdk import MissingExpectedValueError
@@ -13,6 +12,7 @@ from caido_sdk_client.graphql.__generated__.schema import (
     InstallPluginPackage,
     InstallPluginPackageInstallpluginpackage,
     PluginPackageMeta,
+    PluginPackageMetaPluginsBaseCatchAll,
     PluginPackageMetaPluginsBasePluginBackend,
     PluginPackageMetaPluginsBasePluginFrontend,
     PluginPackageMetaPluginsBasePluginWorkflow,
@@ -22,7 +22,6 @@ from caido_sdk_client.rest import RestClient
 from caido_sdk_client.types.plugin import (
     InstallPluginPackageOptions,
     InstallPluginPackageSourceFile,
-    InstallPluginPackageSourceManifest,
     Plugin,
     PluginBackend,
     PluginFrontend,
@@ -36,37 +35,36 @@ from caido_sdk_client.utils.plugin_event_bus import PluginEventBus
 
 
 def _map_plugin(
-    p: (
-        PluginPackageMetaPluginsBasePluginBackend
-        | PluginPackageMetaPluginsBasePluginFrontend
-        | PluginPackageMetaPluginsBasePluginWorkflow
-        | Any
-    ),
+    p: PluginPackageMetaPluginsBasePluginBackend
+    | PluginPackageMetaPluginsBasePluginFrontend
+    | PluginPackageMetaPluginsBasePluginWorkflow
+    | PluginPackageMetaPluginsBaseCatchAll,
 ) -> Plugin | None:
     """Map a GraphQL plugin fragment to a public Plugin type."""
-    typename = getattr(p, "typename", None) or getattr(p, "__typename", None)
-    if typename == "PluginBackend":
-        return PluginBackend(
-            kind="PluginBackend",
-            id=Id(p.id),
-            manifest_id=p.manifestId,
-            enabled=p.enabled,
-        )
-    if typename == "PluginFrontend":
-        return PluginFrontend(
-            kind="PluginFrontend",
-            id=Id(p.id),
-            manifest_id=p.manifestId,
-            enabled=p.enabled,
-        )
-    if typename == "PluginWorkflow":
-        return PluginWorkflow(
-            kind="PluginWorkflow",
-            id=Id(p.id),
-            manifest_id=p.manifestId,
-            enabled=p.enabled,
-        )
-    return None
+    match p:
+        case PluginPackageMetaPluginsBasePluginBackend():
+            return PluginBackend(
+                kind="PluginBackend",
+                id=Id(p.id),
+                manifest_id=p.manifestId,
+                enabled=p.enabled,
+            )
+        case PluginPackageMetaPluginsBasePluginFrontend():
+            return PluginFrontend(
+                kind="PluginFrontend",
+                id=Id(p.id),
+                manifest_id=p.manifestId,
+                enabled=p.enabled,
+            )
+        case PluginPackageMetaPluginsBasePluginWorkflow():
+            return PluginWorkflow(
+                kind="PluginWorkflow",
+                id=Id(p.id),
+                manifest_id=p.manifestId,
+                enabled=p.enabled,
+            )
+        case _:
+            return None
 
 
 class PluginSDK:
@@ -166,8 +164,8 @@ class PluginPackage:
         name: str,
         *,
         manifest_id: str | None = None,
-        arguments: list[Any] | None = None,
-    ) -> Any:
+        arguments: list[Json] | None = None,
+    ) -> Json | None:
         """Call a function on the plugin backend.
 
         Specify manifest_id if the package has multiple backend plugins.
@@ -177,7 +175,7 @@ class PluginPackage:
         """
         backend = self._find_backend(manifest_id)
 
-        body: dict[str, Any] = {
+        body: dict[str, object] = {
             "name": name,
             "args": [json.dumps(arg) for arg in (arguments or [])],
         }

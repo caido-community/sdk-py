@@ -8,7 +8,11 @@ from caido_sdk_client.graphql.__generated__.schema import (
     EnvironmentFull,
     SelectEnvironmentSelectenvironmentEnvironment,
 )
-from caido_sdk_client.types import Environment, EnvironmentVariable
+from caido_sdk_client.types import (
+    Environment,
+    EnvironmentVariable,
+    EnvironmentVariableKind,
+)
 from caido_sdk_client.types.strings import Id
 
 
@@ -21,7 +25,9 @@ def map_to_environment(
         name=node.name,
         version=node.version,
         variables=[
-            EnvironmentVariable(name=v.name, value=v.value, kind=v.kind)
+            EnvironmentVariable(
+                name=v.name, value=v.value, kind=EnvironmentVariableKind(v.kind)
+            )
             for v in node.variables
         ],
     )

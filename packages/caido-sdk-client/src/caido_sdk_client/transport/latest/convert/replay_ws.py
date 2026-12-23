@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from caido_sdk_client.graphql.__generated__.schema import (
     ReplayWsMessageFull,
@@ -30,7 +30,7 @@ def map_to_replay_ws_message(node: ReplayWsMessageFull) -> ReplayWsMessage | Non
         direction=ReplayWsMessageDirection(node.head.direction.value),
         format=format,
         raw=decode_blob(node.head.raw),
-        created_at=datetime.fromtimestamp(node.head.createdAt / 1000.0),
+        created_at=datetime.fromtimestamp(node.head.createdAt / 1000, tz=timezone.utc),
     )
 
 
@@ -47,6 +47,4 @@ def _map_to_replay_ws_message_format(
             | StreamWsMessageFormat.PING
             | StreamWsMessageFormat.PONG
         ):
-            return None
-        case _:
             return None

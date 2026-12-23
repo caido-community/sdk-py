@@ -83,7 +83,6 @@ class AIProviderSDK:
         """Create an AI provider.
 
         Example:
-            ```python
             provider = await client.ai.provider.create(
                 CreateOpenAIProviderOptions(
                     alias="work",
@@ -91,7 +90,6 @@ class AIProviderSDK:
                     auth=AIProviderAPIKeyAuth(api_key="sk-..."),
                 )
             )
-            ```
         """
         raw = await self._graphql.mutation(
             CreateAIProvider.Meta.document,
@@ -120,12 +118,10 @@ class AIProviderSDK:
         """Update an AI provider. Fields left out keep their current value.
 
         Example:
-            ```python
             await client.ai.provider.update(
                 provider.id,
                 UpdateAIProviderOptions(auth=AIProviderAPIKeyAuth(api_key="sk-...")),
             )
-            ```
         """
         current = await self.get(id)
         if current is None:

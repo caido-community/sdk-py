@@ -39,7 +39,7 @@ class _SilentLogger:
 silent_logger = _SilentLogger()
 
 
-async def start_test_server(body: object) -> TestServer:
+async def start_test_server(body: object, *, delay_ms: int = 0) -> TestServer:
     requests: list[RecordedRequest] = []
     upgrade: asyncio.Future[Mapping[str, str]] = (
         asyncio.get_running_loop().create_future()
@@ -51,6 +51,7 @@ async def start_test_server(body: object) -> TestServer:
                 upgrade.set_result(request.headers)
             return web.Response(status=400)
         requests.append(RecordedRequest(path=request.path, headers=request.headers))
+        await asyncio.sleep(delay_ms / 1000)
         return web.json_response(text=json.dumps(body))
 
     app = web.Application()

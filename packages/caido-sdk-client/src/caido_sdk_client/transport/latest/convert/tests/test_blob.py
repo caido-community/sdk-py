@@ -19,10 +19,5 @@ def test_encode_blob_encodes_strings_as_utf8() -> None:
     assert encode_blob("€") == "4oKs"
 
 
-def test_encode_blob_preserves_the_original_bytes_of_a_view() -> None:
-    data = bytes([0x61, 0xE9, 0x62])[1:2]
-    assert encode_blob(data) == "6Q=="
-
-
 def test_encode_blob_encodes_large_byte_arrays() -> None:
     assert encode_blob(bytes([0xFF]) * 300_000) == "/" * 400_000

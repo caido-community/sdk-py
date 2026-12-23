@@ -14,7 +14,7 @@ This is sdk-js [ADR 0002](https://github.com/caido/sdk-js/blob/main/packages/sdk
 6. **Wrap fork-specific fragments in `Versioned`.** Call sites pass `versioned(TransportVersion.X, fragment)` to entity constructors, which branch on `fragment.version`.
 7. **One `GraphQLClient` and one `RestClient`** are shared by the client and every SDK. They are not forked per version.
 8. **Public types do not vary by instance version.** A field that only newer instances fill is optional, and its docstring says `Added in: Caido vX.Y.Z` (see ADR 0005).
-9. **REST is single-version.** `/health` is parsed by hand and is not forked.
+9. **REST is single-version.** `/health` is validated by `parse_health` and is not forked.
 10. **Support window.** sdk-py supports the same Caido releases as the sdk-js version it mirrors. The oldest `TransportVersion` member is the oldest supported release, and `Client.connect()` raises `UnsupportedVersionError` below it. A pre-release counts as its release (`0.60.0-rc.1` satisfies `0.60.0`). The `sdk-client-tests.yml` matrix tests the last patch of every supported minor. When sdk-js drops a minor, sdk-py drops it with its fork, its `TransportVersion` member and its matrix entry.
 
 ## Build
@@ -22,7 +22,7 @@ This is sdk-js [ADR 0002](https://github.com/caido/sdk-js/blob/main/packages/sdk
 - Each schema is a uv dependency group in `packages/caido-sdk-client/pyproject.toml` (for example `schema-latest`), pinned to a `caido-schema-proxy` release from PyPI. Groups are declared as conflicting so only one is installed at a time.
 - Pin an override group to the last patch of its minor, and check it against `proxy-backend`'s `schema.graphql` at that tag first. Some `caido-schema-proxy` versions do not match the Caido image with the same tag: the `0.58.0` package still lists `CreateRequestInput.alteration`, which the `0.58.0` server rejects.
 - `mise run generate` copies each group's `schema.graphql` and runs `turms gen <project>` for every project in `graphql.config.yaml`.
-- Turms needs every fragment to be used by at least one operation in the same project, so an override project may stage shared canonical documents next to its own.
+- `graphql.config.yaml` turns off the `no_unused_fragments` rule, because `errors.graphql` holds fragments that only some operations use.
 - Never edit `__generated__/`. Regenerate it.
 
 ## Consequences

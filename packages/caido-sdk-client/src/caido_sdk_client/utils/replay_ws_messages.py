@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Iterator
+import contextlib
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from typing import TYPE_CHECKING
 
 from caido_sdk_client.convert.replay_ws import map_to_replay_ws_message
@@ -55,10 +56,8 @@ async def _get_stream_id(graphql: GraphQLClient, replay_entry_id: Id) -> str | N
 
 
 async def _settle(awaitable: Awaitable[object]) -> None:
-    try:
+    with contextlib.suppress(Exception):
         await awaitable
-    except Exception:
-        pass
 
 
 async def stream_replay_ws_messages(
@@ -116,5 +115,4 @@ async def stream_replay_ws_messages(
     finally:
         next_event.cancel()
         await asyncio.gather(next_event, return_exceptions=True)
-        if isinstance(created, AsyncGenerator):
-            await created.aclose()
+        await created.aclose()
