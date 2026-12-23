@@ -1,0 +1,34 @@
+# sdk-js is the reference implementation
+
+`caido-sdk-client` is a port of `@caido/sdk-client` from [caido/sdk-js](https://github.com/caido/sdk-js/tree/main/packages/sdk-client). sdk-js is designed and reviewed first; sdk-py follows it. Both packages must offer the same features, support the same Caido releases and behave the same way, so customers get the same support level from either.
+
+## Rules for contributors and agents
+
+1. **Read the sdk-js file before writing the Python one.** Port its logic, branches, operation order and error handling as they are. Do not redesign while porting.
+2. **Mirror the layout.** Each `src/<path>/<name>.ts` maps to `src/caido_sdk_client/<path>/<name>.py` in snake_case. `index.ts` maps to `__init__.py`. The full table is in `.cursor/rules/sdk-port.mdc`.
+3. **Keep names.** Classes, methods, options and fields keep their sdk-js names, converted to snake_case for functions, methods and fields.
+4. **GraphQL documents are copied unchanged.**
+5. **Port the tests with the feature.** Every sdk-js test for a ported feature gets a Python counterpart.
+6. **Port in the sdk-js PR order.** One sdk-js change becomes one sdk-py PR, so reviewers can compare them side by side.
+7. **Deviate only where Python or its libraries force it,** and record the deviation in the table below in the same PR.
+8. **Breaking changes follow sdk-js.** When sdk-js deprecates an API, sdk-py deprecates it the same way with `typing_extensions.deprecated` (Python 3.12 has no `warnings.deprecated`), and removes it in the same release sdk-js does.
+9. **The changelog names the mirrored sdk-js version** for every sdk-py release.
+
+## Known deviations
+
+| sdk-js | sdk-py | Reason |
+|---|---|---|
+| `graphql/exchanges/*` (urql) | `graphql/client.py` on `gql` | sdk-py uses `gql`, which has no exchange pipeline. |
+| `auth/cache/localstorage.ts` | not ported | There is no browser storage in Python. |
+| `errors/from.ts` | `errors/from_error.py` | `from` is a Python keyword. |
+| `@caido/schema-proxy` on npm | `caido-schema-proxy` on PyPI | Each ecosystem has its own package. |
+
+## Considered options
+
+- **Design the Python API independently.** Rejected: the two SDKs would drift, and customers would need different docs for the same Caido feature.
+- **Generate sdk-py from sdk-js.** Rejected: the languages differ too much in typing, async and packaging for a generator to stay readable.
+
+## Consequences
+
+- A feature reaches sdk-py after sdk-js, not before.
+- Reviewers can check a PR by opening the matching sdk-js change next to it.
