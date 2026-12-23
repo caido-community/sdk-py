@@ -7,8 +7,20 @@ alwaysApply: true
 
 ## Reference
 
-The JS SDK source lives at `../sdk-js/packages/sdk-client`.
+The JS SDK is the reference implementation: `packages/sdk-client` in [caido/sdk-js](https://github.com/caido/sdk-js), branch `main`.
+Use a local clone when one exists, otherwise read it on GitHub. Do not assume it sits next to this repository.
 Always read the corresponding JS file before writing or modifying a Python module.
+
+## Decisions
+
+Read the ADRs in `packages/caido-sdk-client/docs/adr/` before porting. They apply the sdk-js ADRs to Python:
+
+- `0001`: public types are SDK-owned, never generated models.
+- `0002`: multi-version transport, version branches and the supported Caido window.
+- `0003`: one method with `@overload` per variant, not one method per variant.
+- `0004`: SDKs are created once and passed down, never constructed in a method.
+- `0005`: docstrings address users, with `Added in: Caido vX.Y.Z` for availability.
+- `0006`: sdk-js is the reference; every deviation is listed in that ADR.
 
 ## Structure Mapping
 
@@ -88,8 +100,8 @@ Schema codegen uses the mutually exclusive `schema-latest` and `schema-v0-56` de
 
 Before considering a port or change fully done, run from the repo root:
 
-- `mise run fmt` — format code
-- `mise run lint` — run the linter
-- `mise run typecheck` — run the type checker
+- `mise run fmt`: format code
+- `mise run lint`: run the linter
+- `mise run typecheck`: run the type checker
 
 Fix any issues they report. Do not run tests unless the user explicitly asks to run them.
