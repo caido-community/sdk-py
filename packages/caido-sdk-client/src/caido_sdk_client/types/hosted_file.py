@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Union
 
-from caido_sdk_client.graphql.__generated__.schema import HostedFileStatus
 from caido_sdk_client.types.strings import Id
 
 if TYPE_CHECKING:
@@ -15,6 +15,13 @@ if TYPE_CHECKING:
 
 # Path (str or Path) or gql FileVar for upload; avoid runtime gql import in types.
 UploadHostedFileFileLike = Union[str, Path, "FileVar"]
+
+
+class HostedFileStatus(StrEnum):
+    """Upload status of a hosted file."""
+
+    ERROR = "ERROR"
+    READY = "READY"
 
 
 @dataclass(frozen=True, slots=True)

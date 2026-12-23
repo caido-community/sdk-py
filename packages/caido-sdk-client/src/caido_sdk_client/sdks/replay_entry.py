@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from caido_sdk_client.convert.blob import decode_blob
@@ -93,7 +93,9 @@ class ReplayEntry:
                     )
                 http = data.http if isinstance(data, ReplayEntryWsFull) else data
                 self.id = Id(http.id)
-                self.created_at = datetime.fromtimestamp(http.createdAt / 1000.0)
+                self.created_at = datetime.fromtimestamp(
+                    http.createdAt / 1000, tz=timezone.utc
+                )
                 self.error = http.error
                 self.raw = decode_blob(http.raw)
                 self.connection = map_to_connection_info(http.connection)

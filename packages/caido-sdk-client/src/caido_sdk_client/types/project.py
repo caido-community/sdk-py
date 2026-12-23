@@ -4,9 +4,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
-from caido_sdk_client.graphql.__generated__.schema import ProjectStatus
 from caido_sdk_client.types.strings import Id
+
+
+class ProjectStatus(StrEnum):
+    """Status of a project."""
+
+    ERROR = "ERROR"
+    READY = "READY"
+    RESTORING = "RESTORING"
 
 
 @dataclass(frozen=True)
