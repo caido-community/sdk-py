@@ -6,16 +6,6 @@ from gql import FileVar
 from pydantic import ConfigDict, Field
 
 
-class GraphQLDefault:
-    """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
-
-    def __init__(self, value):
-        self.value = value
-
-    def __repr__(self):
-        return "GraphQLDefault(" + repr(self.value) + ")"
-
-
 class Deprecated:
     """Marks a field as deprecated, carrying the GraphQL deprecation reason."""
 
@@ -24,6 +14,16 @@ class Deprecated:
 
     def __repr__(self):
         return "Deprecated(" + repr(self.reason) + ")"
+
+
+class GraphQLDefault:
+    """Records a GraphQL field schema default value. The client omits the field so the server applies its own default; this preserves the value for introspection."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __repr__(self):
+        return "GraphQLDefault(" + repr(self.value) + ")"
 
 
 class AIErrorReason(str, Enum):
@@ -1822,6 +1822,7 @@ class ReplaySessionHttpMetaSettings(Model):
         alias="__typename", default="ReplaySessionHttpSettings"
     )
     connectionClose: bool
+    stripHttp2ConnectionHeaders: bool
     updateContentLength: bool
 
 
@@ -1853,7 +1854,7 @@ class ReplaySessionHttpMeta(Model):
     class Meta:
         """Meta class for ReplaySessionHttpMeta"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}"
         name = "ReplaySessionHttpMeta"
         type = "ReplaySessionHttp"
 
@@ -3000,8 +3001,135 @@ class ReplayEntryWsFull(Model):
         type = "ReplayEntryWs"
 
 
+class ReplayEntryPipelineFullSessionBase(Model):
+    """No documentation"""
+
+    id: str
+
+
+class ReplayEntryPipelineFullSessionBaseReplaySessionHttp(
+    ReplayEntryPipelineFullSessionBase, Model
+):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionHttp"] = Field(
+        alias="__typename", default="ReplaySessionHttp"
+    )
+
+
+class ReplayEntryPipelineFullSessionBaseReplaySessionHttpPipeline(
+    ReplayEntryPipelineFullSessionBase, Model
+):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionHttpPipeline"] = Field(
+        alias="__typename", default="ReplaySessionHttpPipeline"
+    )
+
+
+class ReplayEntryPipelineFullSessionBaseReplaySessionWs(
+    ReplayEntryPipelineFullSessionBase, Model
+):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionWs"] = Field(
+        alias="__typename", default="ReplaySessionWs"
+    )
+
+
+class ReplayEntryPipelineFullSessionBaseCatchAll(
+    ReplayEntryPipelineFullSessionBase, Model
+):
+    """Catch all class for ReplayEntryPipelineFullSessionBase"""
+
+    typename: str = Field(alias="__typename")
+
+
+class ReplayEntryPipelineFull(Model):
+    """No documentation"""
+
+    typename: Literal["ReplayEntryHttpPipeline"] = Field(
+        alias="__typename", default="ReplayEntryHttpPipeline"
+    )
+    createdAt: int
+    error: Optional[str] = Field(default=None)
+    id: str
+    httpEntries: List[ReplayEntryHttpFull]
+    session: Union[
+        Annotated[
+            Union[
+                ReplayEntryPipelineFullSessionBaseReplaySessionHttp,
+                ReplayEntryPipelineFullSessionBaseReplaySessionHttpPipeline,
+                ReplayEntryPipelineFullSessionBaseReplaySessionWs,
+            ],
+            Field(discriminator="typename"),
+        ],
+        ReplayEntryPipelineFullSessionBaseCatchAll,
+    ]
+
+    class Meta:
+        """Meta class for ReplayEntryPipelineFull"""
+
+        document = "fragment ReplayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n\nfragment ReplayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n\nfragment ReplayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n\nfragment RangeFull on Range {\n  start\n  end\n  __typename\n}\n\nfragment ReplayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...ReplayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...ReplaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...ReplayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...ReplayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...ReplayEnvironmentPreprocessorFull\n    }\n    __typename\n  }\n}\n\nfragment ResponseFull on Response {\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  raw @include(if: $includeResponseRaw)\n  __typename\n}\n\nfragment ConnectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n\nfragment ReplayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...RangeFull\n    __typename\n  }\n  outputRange {\n    ...RangeFull\n    __typename\n  }\n  preprocessors {\n    ...ReplayPreprocessorFull\n    __typename\n  }\n}\n\nfragment RequestFull on Request {\n  id\n  host\n  port\n  method\n  path\n  query\n  isTls\n  metadata {\n    id\n    color\n    __typename\n  }\n  createdAt\n  raw @include(if: $includeRequestRaw)\n  response {\n    ...ResponseFull\n    __typename\n  }\n  __typename\n}\n\nfragment ReplayEntryHttpFull on ReplayEntryHttp {\n  __typename\n  connection {\n    ...ConnectionInfoFull\n    __typename\n  }\n  createdAt\n  error\n  id\n  raw @include(if: $includeReplayRaw)\n  request {\n    ...RequestFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n  settings {\n    placeholders {\n      ...ReplayPlaceholderFull\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {\n  __typename\n  createdAt\n  error\n  id\n  httpEntries {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}"
+        name = "ReplayEntryPipelineFull"
+        type = "ReplayEntryHttpPipeline"
+
+
+class ReplayEntryFullSessionBase(Model):
+    """No documentation"""
+
+    id: str
+
+
+class ReplayEntryFullSessionBaseReplaySessionHttp(ReplayEntryFullSessionBase, Model):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionHttp"] = Field(
+        alias="__typename", default="ReplaySessionHttp"
+    )
+
+
+class ReplayEntryFullSessionBaseReplaySessionHttpPipeline(
+    ReplayEntryFullSessionBase, Model
+):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionHttpPipeline"] = Field(
+        alias="__typename", default="ReplaySessionHttpPipeline"
+    )
+
+
+class ReplayEntryFullSessionBaseReplaySessionWs(ReplayEntryFullSessionBase, Model):
+    """No documentation"""
+
+    typename: Literal["ReplaySessionWs"] = Field(
+        alias="__typename", default="ReplaySessionWs"
+    )
+
+
+class ReplayEntryFullSessionBaseCatchAll(ReplayEntryFullSessionBase, Model):
+    """Catch all class for ReplayEntryFullSessionBase"""
+
+    typename: str = Field(alias="__typename")
+
+
 class ReplayEntryFullBase(Model):
     """No documentation"""
+
+    id: str
+    createdAt: int
+    error: Optional[str] = Field(default=None)
+    session: Union[
+        Annotated[
+            Union[
+                ReplayEntryFullSessionBaseReplaySessionHttp,
+                ReplayEntryFullSessionBaseReplaySessionHttpPipeline,
+                ReplayEntryFullSessionBaseReplaySessionWs,
+            ],
+            Field(discriminator="typename"),
+        ],
+        ReplayEntryFullSessionBaseCatchAll,
+    ]
 
 
 class ReplayEntryFullCatch(ReplayEntryFullBase):
@@ -3009,6 +3137,20 @@ class ReplayEntryFullCatch(ReplayEntryFullBase):
 
     typename: str = Field(alias="__typename")
     "No documentation"
+    id: str
+    createdAt: int
+    error: Optional[str] = Field(default=None)
+    session: Union[
+        Annotated[
+            Union[
+                ReplayEntryFullSessionBaseReplaySessionHttp,
+                ReplayEntryFullSessionBaseReplaySessionHttpPipeline,
+                ReplayEntryFullSessionBaseReplaySessionWs,
+            ],
+            Field(discriminator="typename"),
+        ],
+        ReplayEntryFullSessionBaseCatchAll,
+    ]
 
 
 class ReplayEntryFullReplayEntryHttp(ReplayEntryHttpFull, ReplayEntryFullBase, Model):
@@ -3019,7 +3161,9 @@ class ReplayEntryFullReplayEntryHttp(ReplayEntryHttpFull, ReplayEntryFullBase, M
     )
 
 
-class ReplayEntryFullReplayEntryHttpPipeline(ReplayEntryFullBase, Model):
+class ReplayEntryFullReplayEntryHttpPipeline(
+    ReplayEntryPipelineFull, ReplayEntryFullBase, Model
+):
     """No documentation"""
 
     typename: Literal["ReplayEntryHttpPipeline"] = Field(
@@ -4808,7 +4952,7 @@ class ReplayEntry(Model):
     class Meta:
         """Meta class for ReplayEntry"""
 
-        document = "fragment ReplayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n\nfragment ReplayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n\nfragment ReplayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n\nfragment RangeFull on Range {\n  start\n  end\n  __typename\n}\n\nfragment ReplayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...ReplayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...ReplaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...ReplayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...ReplayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...ReplayEnvironmentPreprocessorFull\n    }\n    __typename\n  }\n}\n\nfragment ResponseFull on Response {\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  raw @include(if: $includeResponseRaw)\n  __typename\n}\n\nfragment ConnectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n\nfragment ReplayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...RangeFull\n    __typename\n  }\n  outputRange {\n    ...RangeFull\n    __typename\n  }\n  preprocessors {\n    ...ReplayPreprocessorFull\n    __typename\n  }\n}\n\nfragment RequestFull on Request {\n  id\n  host\n  port\n  method\n  path\n  query\n  isTls\n  metadata {\n    id\n    color\n    __typename\n  }\n  createdAt\n  raw @include(if: $includeRequestRaw)\n  response {\n    ...ResponseFull\n    __typename\n  }\n  __typename\n}\n\nfragment ReplayEntryHttpFull on ReplayEntryHttp {\n  __typename\n  connection {\n    ...ConnectionInfoFull\n    __typename\n  }\n  createdAt\n  error\n  id\n  raw @include(if: $includeReplayRaw)\n  request {\n    ...RequestFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n  settings {\n    placeholders {\n      ...ReplayPlaceholderFull\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplayEntryWsFull on ReplayEntryWs {\n  __typename\n  createdAt\n  error\n  id\n  http {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryFull on ReplayEntry {\n  __typename\n  ... on ReplayEntryHttp {\n    ...ReplayEntryHttpFull\n  }\n  ... on ReplayEntryWs {\n    ...ReplayEntryWsFull\n  }\n}\n\nquery ReplayEntry($id: ID!, $sessionKind: ReplaySessionKind!, $includeReplayRaw: Boolean!, $includeRequestRaw: Boolean!, $includeResponseRaw: Boolean!) {\n  replayEntry(id: $id, sessionKind: $sessionKind) {\n    ...ReplayEntryFull\n    __typename\n  }\n}"
+        document = "fragment ReplayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n\nfragment ReplayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n\nfragment ReplayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n\nfragment RangeFull on Range {\n  start\n  end\n  __typename\n}\n\nfragment ReplayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...ReplayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...ReplaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...ReplayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...ReplayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...ReplayEnvironmentPreprocessorFull\n    }\n    __typename\n  }\n}\n\nfragment ResponseFull on Response {\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  raw @include(if: $includeResponseRaw)\n  __typename\n}\n\nfragment ConnectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n\nfragment ReplayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...RangeFull\n    __typename\n  }\n  outputRange {\n    ...RangeFull\n    __typename\n  }\n  preprocessors {\n    ...ReplayPreprocessorFull\n    __typename\n  }\n}\n\nfragment RequestFull on Request {\n  id\n  host\n  port\n  method\n  path\n  query\n  isTls\n  metadata {\n    id\n    color\n    __typename\n  }\n  createdAt\n  raw @include(if: $includeRequestRaw)\n  response {\n    ...ResponseFull\n    __typename\n  }\n  __typename\n}\n\nfragment ReplayEntryHttpFull on ReplayEntryHttp {\n  __typename\n  connection {\n    ...ConnectionInfoFull\n    __typename\n  }\n  createdAt\n  error\n  id\n  raw @include(if: $includeReplayRaw)\n  request {\n    ...RequestFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n  settings {\n    placeholders {\n      ...ReplayPlaceholderFull\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {\n  __typename\n  createdAt\n  error\n  id\n  httpEntries {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryWsFull on ReplayEntryWs {\n  __typename\n  createdAt\n  error\n  id\n  http {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryFull on ReplayEntry {\n  __typename\n  id\n  createdAt\n  error\n  session {\n    id\n    __typename\n  }\n  ... on ReplayEntryHttp {\n    ...ReplayEntryHttpFull\n  }\n  ... on ReplayEntryWs {\n    ...ReplayEntryWsFull\n  }\n  ... on ReplayEntryHttpPipeline {\n    ...ReplayEntryPipelineFull\n  }\n}\n\nquery ReplayEntry($id: ID!, $sessionKind: ReplaySessionKind!, $includeReplayRaw: Boolean!, $includeRequestRaw: Boolean!, $includeResponseRaw: Boolean!) {\n  replayEntry(id: $id, sessionKind: $sessionKind) {\n    ...ReplayEntryFull\n    __typename\n  }\n}"
 
 
 class ReplaySessionsReplaysessionsEdgesNodeBase(Model):
@@ -4920,7 +5064,103 @@ class ReplaySessions(Model):
     class Meta:
         """Meta class for ReplaySessions"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nquery ReplaySessions($first: Int, $after: String, $last: Int, $before: String) {\n  replaySessions(first: $first, after: $after, last: $last, before: $before) {\n    edges {\n      cursor\n      node {\n        ...ReplaySessionMeta\n        __typename\n      }\n      __typename\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n      __typename\n    }\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nquery ReplaySessions($first: Int, $after: String, $last: Int, $before: String) {\n  replaySessions(first: $first, after: $after, last: $last, before: $before) {\n    edges {\n      cursor\n      node {\n        ...ReplaySessionMeta\n        __typename\n      }\n      __typename\n    }\n    pageInfo {\n      hasNextPage\n      hasPreviousPage\n      startCursor\n      endCursor\n      __typename\n    }\n    __typename\n  }\n}"
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase(Model):
+    """No documentation"""
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryHttp(
+    ReplayEntryFullReplayEntryHttp,
+    ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase,
+    Model,
+):
+    """No documentation"""
+
+    typename: Literal["ReplayEntryHttp"] = Field(
+        alias="__typename", default="ReplayEntryHttp"
+    )
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryHttpPipeline(
+    ReplayEntryFullReplayEntryHttpPipeline,
+    ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase,
+    Model,
+):
+    """No documentation"""
+
+    typename: Literal["ReplayEntryHttpPipeline"] = Field(
+        alias="__typename", default="ReplayEntryHttpPipeline"
+    )
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryWs(
+    ReplayEntryFullReplayEntryWs,
+    ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase,
+    Model,
+):
+    """No documentation"""
+
+    typename: Literal["ReplayEntryWs"] = Field(
+        alias="__typename", default="ReplayEntryWs"
+    )
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseCatchAll(
+    ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase, Model
+):
+    """Catch all class for ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase"""
+
+    typename: str = Field(alias="__typename")
+
+
+class ReplaySessionEntriesReplaysessionEntriesEdges(Model):
+    """An edge in a connection."""
+
+    typename: Literal["ReplayEntryEdge"] = Field(
+        alias="__typename", default="ReplayEntryEdge"
+    )
+    cursor: str
+    "A cursor for use in pagination"
+    node: Union[
+        Annotated[
+            Union[
+                ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryHttp,
+                ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryHttpPipeline,
+                ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseReplayEntryWs,
+            ],
+            Field(discriminator="typename"),
+        ],
+        ReplaySessionEntriesReplaysessionEntriesEdgesNodeBaseCatchAll,
+    ]
+    "The item at the end of the edge"
+
+
+class ReplaySessionEntriesReplaysessionEntriesPageinfo(Model):
+    """Information about pagination in a connection"""
+
+    typename: Literal["PageInfo"] = Field(alias="__typename", default="PageInfo")
+    hasNextPage: bool
+    "When paginating forwards, are there more items?"
+    hasPreviousPage: bool
+    "When paginating backwards, are there more items?"
+    startCursor: Optional[str] = Field(default=None)
+    "When paginating backwards, the cursor to continue."
+    endCursor: Optional[str] = Field(default=None)
+    "When paginating forwards, the cursor to continue."
+
+
+class ReplaySessionEntriesReplaysessionEntries(Model):
+    """No documentation"""
+
+    typename: Literal["ReplayEntryConnection"] = Field(
+        alias="__typename", default="ReplayEntryConnection"
+    )
+    edges: List[ReplaySessionEntriesReplaysessionEntriesEdges]
+    "A list of edges."
+    pageInfo: ReplaySessionEntriesReplaysessionEntriesPageinfo
+    "Information to aid in pagination."
 
 
 class ReplaySessionEntriesReplaysessionEntriesEdgesNodeBase(Model):
@@ -5138,6 +5378,7 @@ class ReplaySessionEntriesReplaysessionBaseReplaySessionHttpPipeline(
     typename: Literal["ReplaySessionHttpPipeline"] = Field(
         alias="__typename", default="ReplaySessionHttpPipeline"
     )
+    entries: ReplaySessionEntriesReplaysessionEntries
 
 
 class ReplaySessionEntriesReplaysessionBaseReplaySessionWs(
@@ -5192,7 +5433,7 @@ class ReplaySessionEntries(Model):
     class Meta:
         """Meta class for ReplaySessionEntries"""
 
-        document = "fragment ReplayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n\nfragment ReplayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n\nfragment ReplayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n\nfragment RangeFull on Range {\n  start\n  end\n  __typename\n}\n\nfragment ReplayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...ReplayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...ReplaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...ReplayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...ReplayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...ReplayEnvironmentPreprocessorFull\n    }\n    __typename\n  }\n}\n\nfragment ResponseFull on Response {\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  raw @include(if: $includeResponseRaw)\n  __typename\n}\n\nfragment ConnectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n\nfragment ReplayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...RangeFull\n    __typename\n  }\n  outputRange {\n    ...RangeFull\n    __typename\n  }\n  preprocessors {\n    ...ReplayPreprocessorFull\n    __typename\n  }\n}\n\nfragment RequestFull on Request {\n  id\n  host\n  port\n  method\n  path\n  query\n  isTls\n  metadata {\n    id\n    color\n    __typename\n  }\n  createdAt\n  raw @include(if: $includeRequestRaw)\n  response {\n    ...ResponseFull\n    __typename\n  }\n  __typename\n}\n\nfragment ReplayEntryHttpFull on ReplayEntryHttp {\n  __typename\n  connection {\n    ...ConnectionInfoFull\n    __typename\n  }\n  createdAt\n  error\n  id\n  raw @include(if: $includeReplayRaw)\n  request {\n    ...RequestFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n  settings {\n    placeholders {\n      ...ReplayPlaceholderFull\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplayEntryWsFull on ReplayEntryWs {\n  __typename\n  createdAt\n  error\n  id\n  http {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryFull on ReplayEntry {\n  __typename\n  ... on ReplayEntryHttp {\n    ...ReplayEntryHttpFull\n  }\n  ... on ReplayEntryWs {\n    ...ReplayEntryWsFull\n  }\n}\n\nquery ReplaySessionEntries($id: ID!, $after: String, $before: String, $first: Int, $last: Int, $includeReplayRaw: Boolean!, $includeRequestRaw: Boolean!, $includeResponseRaw: Boolean!) {\n  replaySession(id: $id) {\n    __typename\n    ... on ReplaySessionHttp {\n      entries(after: $after, before: $before, first: $first, last: $last) {\n        edges {\n          cursor\n          node {\n            ...ReplayEntryFull\n          }\n        }\n        pageInfo {\n          hasNextPage\n          hasPreviousPage\n          startCursor\n          endCursor\n        }\n      }\n    }\n    ... on ReplaySessionWs {\n      entries(after: $after, before: $before, first: $first, last: $last) {\n        edges {\n          cursor\n          node {\n            ...ReplayEntryFull\n          }\n        }\n        pageInfo {\n          hasNextPage\n          hasPreviousPage\n          startCursor\n          endCursor\n        }\n      }\n    }\n  }\n}"
+        document = "fragment ReplayEnvironmentPreprocessorFull on ReplayEnvironmentPreprocessor {\n  __typename\n  variableName\n}\n\nfragment ReplayPrefixPreprocessorFull on ReplayPrefixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplaySuffixPreprocessorFull on ReplaySuffixPreprocessor {\n  __typename\n  value\n}\n\nfragment ReplayUrlEncodePreprocessorFull on ReplayUrlEncodePreprocessor {\n  __typename\n  charset\n  nonAscii\n}\n\nfragment ReplayWorkflowPreprocessorFull on ReplayWorkflowPreprocessor {\n  __typename\n  id\n}\n\nfragment RangeFull on Range {\n  start\n  end\n  __typename\n}\n\nfragment ReplayPreprocessorFull on ReplayPreprocessor {\n  __typename\n  options {\n    ... on ReplayPrefixPreprocessor {\n      ...ReplayPrefixPreprocessorFull\n    }\n    ... on ReplaySuffixPreprocessor {\n      ...ReplaySuffixPreprocessorFull\n    }\n    ... on ReplayUrlEncodePreprocessor {\n      ...ReplayUrlEncodePreprocessorFull\n    }\n    ... on ReplayWorkflowPreprocessor {\n      ...ReplayWorkflowPreprocessorFull\n    }\n    ... on ReplayEnvironmentPreprocessor {\n      ...ReplayEnvironmentPreprocessorFull\n    }\n    __typename\n  }\n}\n\nfragment ResponseFull on Response {\n  id\n  statusCode\n  roundtripTime\n  length\n  createdAt\n  raw @include(if: $includeResponseRaw)\n  __typename\n}\n\nfragment ConnectionInfoFull on ConnectionInfo {\n  __typename\n  host\n  port\n  isTLS\n  SNI\n}\n\nfragment ReplayPlaceholderFull on ReplayPlaceholder {\n  __typename\n  inputRange {\n    ...RangeFull\n    __typename\n  }\n  outputRange {\n    ...RangeFull\n    __typename\n  }\n  preprocessors {\n    ...ReplayPreprocessorFull\n    __typename\n  }\n}\n\nfragment RequestFull on Request {\n  id\n  host\n  port\n  method\n  path\n  query\n  isTls\n  metadata {\n    id\n    color\n    __typename\n  }\n  createdAt\n  raw @include(if: $includeRequestRaw)\n  response {\n    ...ResponseFull\n    __typename\n  }\n  __typename\n}\n\nfragment ReplayEntryHttpFull on ReplayEntryHttp {\n  __typename\n  connection {\n    ...ConnectionInfoFull\n    __typename\n  }\n  createdAt\n  error\n  id\n  raw @include(if: $includeReplayRaw)\n  request {\n    ...RequestFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n  settings {\n    placeholders {\n      ...ReplayPlaceholderFull\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplayEntryPipelineFull on ReplayEntryHttpPipeline {\n  __typename\n  createdAt\n  error\n  id\n  httpEntries {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryWsFull on ReplayEntryWs {\n  __typename\n  createdAt\n  error\n  id\n  http {\n    ...ReplayEntryHttpFull\n    __typename\n  }\n  session {\n    id\n    __typename\n  }\n}\n\nfragment ReplayEntryFull on ReplayEntry {\n  __typename\n  id\n  createdAt\n  error\n  session {\n    id\n    __typename\n  }\n  ... on ReplayEntryHttp {\n    ...ReplayEntryHttpFull\n  }\n  ... on ReplayEntryWs {\n    ...ReplayEntryWsFull\n  }\n  ... on ReplayEntryHttpPipeline {\n    ...ReplayEntryPipelineFull\n  }\n}\n\nquery ReplaySessionEntries($id: ID!, $after: String, $before: String, $first: Int, $last: Int, $includeReplayRaw: Boolean!, $includeRequestRaw: Boolean!, $includeResponseRaw: Boolean!) {\n  replaySession(id: $id) {\n    __typename\n    ... on ReplaySessionHttp {\n      entries(after: $after, before: $before, first: $first, last: $last) {\n        edges {\n          cursor\n          node {\n            ...ReplayEntryFull\n          }\n        }\n        pageInfo {\n          hasNextPage\n          hasPreviousPage\n          startCursor\n          endCursor\n        }\n      }\n    }\n    ... on ReplaySessionWs {\n      entries(after: $after, before: $before, first: $first, last: $last) {\n        edges {\n          cursor\n          node {\n            ...ReplayEntryFull\n          }\n        }\n        pageInfo {\n          hasNextPage\n          hasPreviousPage\n          startCursor\n          endCursor\n        }\n      }\n    }\n    ... on ReplaySessionHttpPipeline {\n      entries(after: $after, before: $before, first: $first, last: $last) {\n        edges {\n          cursor\n          node {\n            ...ReplayEntryFull\n          }\n        }\n        pageInfo {\n          hasNextPage\n          hasPreviousPage\n          startCursor\n          endCursor\n        }\n      }\n    }\n  }\n}"
 
 
 class ReplaySessionReplaysessionBase(Model):
@@ -5261,7 +5502,7 @@ class ReplaySession(Model):
     class Meta:
         """Meta class for ReplaySession"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nquery ReplaySession($id: ID!) {\n  replaySession(id: $id) {\n    ...ReplaySessionMeta\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nquery ReplaySession($id: ID!) {\n  replaySession(id: $id) {\n    ...ReplaySessionMeta\n    __typename\n  }\n}"
 
 
 class ReplaySessionCollectionsReplaysessioncollectionsEdges(Model):
@@ -5430,7 +5671,7 @@ class CreateReplaySession(Model):
     class Meta:
         """Meta class for CreateReplaySession"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment CloudUserErrorFull on CloudUserError {\n  ...UserErrorFull\n  cloudReason: reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment PermissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...UserErrorFull\n  permissionReason: reason\n  __typename\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation CreateReplaySession($input: CreateReplaySessionInput!) {\n  createReplaySession(input: $input) {\n    error {\n      __typename\n      ... on PermissionDeniedUserError {\n        ...PermissionDeniedUserErrorFull\n      }\n      ... on CloudUserError {\n        ...CloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment UserErrorFull on UserError {\n  __typename\n  code\n}\n\nfragment CloudUserErrorFull on CloudUserError {\n  ...UserErrorFull\n  cloudReason: reason\n  __typename\n}\n\nfragment OtherUserErrorFull on OtherUserError {\n  ...UserErrorFull\n  __typename\n}\n\nfragment PermissionDeniedUserErrorFull on PermissionDeniedUserError {\n  ...UserErrorFull\n  permissionReason: reason\n  __typename\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation CreateReplaySession($input: CreateReplaySessionInput!) {\n  createReplaySession(input: $input) {\n    error {\n      __typename\n      ... on PermissionDeniedUserError {\n        ...PermissionDeniedUserErrorFull\n      }\n      ... on CloudUserError {\n        ...CloudUserErrorFull\n      }\n      ... on OtherUserError {\n        ...OtherUserErrorFull\n      }\n    }\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
 
 
 class CreateReplaySessionCollectionCreatereplaysessioncollection(Model):
@@ -5599,7 +5840,7 @@ class MoveReplaySession(Model):
     class Meta:
         """Meta class for MoveReplaySession"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation MoveReplaySession($id: ID!, $collectionId: ID!) {\n  moveReplaySession(id: $id, collectionId: $collectionId) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation MoveReplaySession($id: ID!, $collectionId: ID!) {\n  moveReplaySession(id: $id, collectionId: $collectionId) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
 
 
 class RenameReplaySessionRenamereplaysessionSessionBase(Model):
@@ -5686,7 +5927,7 @@ class RenameReplaySession(Model):
     class Meta:
         """Meta class for RenameReplaySession"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation RenameReplaySession($id: ID!, $name: String!) {\n  renameReplaySession(id: $id, name: $name) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation RenameReplaySession($id: ID!, $name: String!) {\n  renameReplaySession(id: $id, name: $name) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
 
 
 class RenameReplaySessionCollectionRenamereplaysessioncollection(Model):
@@ -5806,7 +6047,7 @@ class SetActiveReplaySessionEntry(Model):
     class Meta:
         """Meta class for SetActiveReplaySessionEntry"""
 
-        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation SetActiveReplaySessionEntry($id: ID!, $entryId: ID!) {\n  setActiveReplaySessionEntry(id: $id, entryId: $entryId) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
+        document = "fragment ReplaySessionHttpMeta on ReplaySessionHttp {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n  settings {\n    connectionClose\n    stripHttp2ConnectionHeaders\n    updateContentLength\n    __typename\n  }\n}\n\nfragment ReplaySessionPipelineMeta on ReplaySessionHttpPipeline {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionWsMeta on ReplaySessionWs {\n  __typename\n  id\n  name\n  collection {\n    id\n    __typename\n  }\n  activeEntry {\n    id\n    __typename\n  }\n  entries(last: 1) {\n    edges {\n      node {\n        id\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}\n\nfragment ReplaySessionMeta on ReplaySession {\n  ... on ReplaySessionHttp {\n    ...ReplaySessionHttpMeta\n  }\n  ... on ReplaySessionWs {\n    ...ReplaySessionWsMeta\n  }\n  ... on ReplaySessionHttpPipeline {\n    ...ReplaySessionPipelineMeta\n  }\n  __typename\n}\n\nmutation SetActiveReplaySessionEntry($id: ID!, $entryId: ID!) {\n  setActiveReplaySessionEntry(id: $id, entryId: $entryId) {\n    session {\n      ...ReplaySessionMeta\n      __typename\n    }\n    __typename\n  }\n}"
 
 
 class UpdateReplayEntryDraftUpdatereplayentrydraftEntryBase(Model):

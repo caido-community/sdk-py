@@ -145,10 +145,10 @@ class Client:
         self.findings = FindingSDK(self.graphql)
         self.hosted_file = HostedFileSDK(self.graphql)
         self.instance = InstanceSDK(self.graphql)
-        self.replay = ReplaySDK(self.graphql)
         self.request = RequestSDK(self.graphql)
         self.scope = ScopeSDK(self.graphql)
         self.task = TaskSDK(self.graphql)
+        self.replay = ReplaySDK(self.graphql, self.task)
         self.workflow = WorkflowSDK(self.graphql)
         self.ai = AISDK(self.graphql)
 

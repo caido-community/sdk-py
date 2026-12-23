@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-import base64
 import os
+from urllib.parse import urlsplit
 
 import aiohttp
-from caido_sdk_client import Client, ReplaySession
+from caido_sdk_client import Client, ReplaySessionHttp
 from caido_sdk_client.types import (
     ConnectionInfoInput,
     CreateFindingOptions,
-    CreateReplaySessionFromRaw,
-    CreateReplaySessionOptions,
+    CreateReplaySessionHttpOptions,
     Finding,
+    ReplayHttpRequestInput,
+    ReplayRequestSourceRaw,
 )
 
 
@@ -42,18 +43,26 @@ async def create_mock_finding(
     )
 
 
-async def create_mock_replay_session(*, client: Client) -> ReplaySession:
-    """Create an empty replay session for integration tests."""
-    return await client.replay.sessions.create(
-        CreateReplaySessionOptions(
-            request_source=CreateReplaySessionFromRaw(
-                raw=base64.b64encode(b"").decode(),
-                connection=ConnectionInfoInput(
-                    host="localhost",
-                    port=8080,
-                    is_tls=False,
-                    sni="",
-                ),
+def instance_request(path: str) -> ReplayHttpRequestInput:
+    """A request to the Caido instance under test, which answers on /health."""
+    url = urlsplit(os.environ.get("CAIDO_INSTANCE_URL", "http://localhost:8080"))
+    return ReplayHttpRequestInput(
+        raw=f"GET {path} HTTP/1.1\r\nHost: {url.netloc}\r\n\r\n",
+        connection=ConnectionInfoInput(
+            host=url.hostname or "localhost",
+            port=url.port or 80,
+            is_tls=False,
+        ),
+    )
+
+
+async def create_mock_replay_session(*, client: Client) -> ReplaySessionHttp:
+    """Create an HTTP replay session that requests the instance under test."""
+    request = instance_request("/health")
+    return await client.replay.session.create(
+        CreateReplaySessionHttpOptions(
+            request=ReplayRequestSourceRaw(
+                raw=request.raw, connection=request.connection
             ),
         )
     )
