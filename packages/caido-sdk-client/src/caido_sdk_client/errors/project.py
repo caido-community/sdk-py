@@ -11,6 +11,9 @@ class ProjectUserError(BaseError):
 
     def __init__(self, reason: ProjectErrorReason) -> None:
         match reason:
+            case ProjectErrorReason.COMPRESSING:
+                super().__init__("Project is currently being compressed.")
+                self.reason = reason
             case ProjectErrorReason.DELETING:
                 super().__init__("Project is currently being deleted.")
                 self.reason = reason
@@ -19,6 +22,9 @@ class ProjectUserError(BaseError):
                 self.reason = reason
             case ProjectErrorReason.INVALID_VERSION:
                 super().__init__("Project doesn't have a valid version.")
+                self.reason = reason
+            case ProjectErrorReason.POOL_BUSY:
+                super().__init__("Project pool is busy.")
                 self.reason = reason
             case ProjectErrorReason.NOT_READY:
                 super().__init__("Project is not ready yet.")

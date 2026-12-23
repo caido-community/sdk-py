@@ -28,7 +28,6 @@ from .filter import (
 from .finding import CreateFindingOptions, Finding, UpdateFindingOptions
 from .hosted_file import HostedFile, UploadHostedFileOptions
 from .instance_settings import (
-    AISettings,
     AnalyticsSettings,
     AnthropicAISetting,
     GoogleAISetting,
@@ -103,7 +102,6 @@ from .workflow import (
 )
 
 __all__ = [
-    "AISettings",
     "AnalyticsSettings",
     "AnthropicAISetting",
     "CertificateFileLike",

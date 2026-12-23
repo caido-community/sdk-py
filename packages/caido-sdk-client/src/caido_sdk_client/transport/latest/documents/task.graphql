@@ -20,7 +20,7 @@ query Tasks {
   }
 }
 
-mutation cancelTask($id: ID!) {
+mutation CancelTask($id: ID!) {
   cancelTask(id: $id) {
     cancelledId
     error {

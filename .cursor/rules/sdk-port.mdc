@@ -48,7 +48,7 @@ To regenerate, run `mise run generate` from the repository root (it resolves the
 The workspace resolves **turms** from Caido’s fork ([`caido/dependency-turms`](https://github.com/caido/dependency-turms) branch `caido`) via `[tool.uv.sources]` in the root `pyproject.toml`, not from PyPI.
 Turms requires fragments to be referenced by at least one operation; standalone fragment-only documents won't pass validation.
 
-The latest and v0.56 schemas correspond to the JS SDK's `@caido/schema-proxy` and `@caido/schema-proxy-v0.56` packages.
+The latest schema corresponds to the JS SDK's `@caido/schema-proxy` package, pinned to the same version. There is no older schema fork today: sdk-py supports Caido 0.59.1 and newer, like sdk-js.
 
 ## GraphQL Documents
 
@@ -92,9 +92,9 @@ Use subclasses of `str` in `types/strings.py` to distinguish IDs, cursors, and H
 ## Dependencies
 
 Managed via `uv` with workspace layout. Package deps are in `packages/caido-sdk-client/pyproject.toml`.
-Current deps: `gql[aiohttp,websockets]`, `pydantic`, `semver`.
+Current deps: `caido-server-auth`, `gql[aiohttp,websockets]`, `pydantic`, `semver`, `typing-extensions`.
 Dev deps (workspace root): `ruff`, `ty`, `turms`.
-Schema codegen uses the mutually exclusive `schema-latest` and `schema-v0-56` dependency groups.
+Schema codegen uses the `schema-latest` dependency group. A future override fork adds its own group, declared as conflicting with `schema-latest`.
 
 ## Before finishing
 

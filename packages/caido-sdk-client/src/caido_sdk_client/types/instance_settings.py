@@ -37,16 +37,6 @@ class OpenRouterAISetting:
 
 
 @dataclass(frozen=True)
-class AISettings:
-    """Current AI provider settings."""
-
-    anthropic: AnthropicAISetting | None = None
-    google: GoogleAISetting | None = None
-    openai: OpenAIAISetting | None = None
-    openrouter: OpenRouterAISetting | None = None
-
-
-@dataclass(frozen=True)
 class AnalyticsSettings:
     """Current analytics settings."""
 
@@ -66,7 +56,6 @@ class OnboardingSettings:
 class InstanceSettings:
     """Current instance settings."""
 
-    ai: AISettings
     analytics: AnalyticsSettings
     onboarding: OnboardingSettings
 
@@ -96,7 +85,10 @@ class SetOnboardingSettingsInput:
 
 @dataclass(frozen=True)
 class SetAISettingsInput:
-    """Input for setting AI provider settings. Exactly one provider must be set."""
+    """Input for setting AI provider settings. Exactly one provider must be set.
+
+    Deprecated: removed in Caido 0.59.0.
+    """
 
     anthropic: SetAnthropicAISettingInput | None = None
     google: SetGoogleAISettingInput | None = None

@@ -9,11 +9,11 @@ from typing import Any, cast
 from caido_sdk_client.errors.all_errors import AllErrors
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
+    CancelTask,
     FinishedTask,
     FinishedTaskFinishedtask,
     Tasks,
     WorkflowTaskMeta,
-    cancelTask,
 )
 from caido_sdk_client.types.strings import Id, IdLike
 from caido_sdk_client.types.task import TaskResult
@@ -46,7 +46,7 @@ class TaskSDK:
     async def cancel(self, id: IdLike) -> None:
         """Cancel a task by ID."""
         await self._graphql.mutation(
-            cancelTask.Meta.document,
+            CancelTask.Meta.document,
             variables={"id": str(id)},
         )
 
@@ -89,10 +89,10 @@ class Task:
     async def cancel(self) -> None:
         """Cancel this task."""
         raw = await self._graphql.mutation(
-            cancelTask.Meta.document,
+            CancelTask.Meta.document,
             variables={"id": str(self.id)},
         )
-        payload = cancelTask.model_validate(raw)
+        payload = CancelTask.model_validate(raw)
         if payload.cancelTask.error is not None:
             handle_graphql_error(cast(AllErrors, payload.cancelTask.error))
 

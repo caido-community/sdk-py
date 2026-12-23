@@ -19,6 +19,7 @@ from caido_sdk_client.errors import (
     InstanceNotReadyError,
     NoViewerInResponseError,
     RankUserError,
+    UnsupportedVersionError,
     UnsupportedViewerTypeError,
     from_error,
 )
@@ -60,7 +61,6 @@ from caido_sdk_client.sdks import (
     WorkflowTask,
 )
 from caido_sdk_client.types import (
-    AISettings,
     AnalyticsSettings,
     AnthropicAISetting,
     CloudUser,
@@ -156,7 +156,6 @@ from caido_sdk_client.types import (
 from caido_sdk_client.version import Version
 
 __all__ = [
-    "AISettings",
     "AnalyticsSettings",
     "AnthropicAISetting",
     "AuthCacheFile",
@@ -286,6 +285,7 @@ __all__ = [
     "TokenAuthOptions",
     "TokenCache",
     "TokenPair",
+    "UnsupportedVersionError",
     "UnsupportedViewerTypeError",
     "UpdateEnvironmentOptions",
     "CreateWorkflowOptions",

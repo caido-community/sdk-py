@@ -20,7 +20,10 @@ from caido_sdk_client.errors.graphql import (
     NoDataUserError,
     OperationUserError,
 )
-from caido_sdk_client.errors.health import InstanceNotReadyError
+from caido_sdk_client.errors.health import (
+    InstanceNotReadyError,
+    UnsupportedVersionError,
+)
 from caido_sdk_client.errors.misc import (
     NotFoundUserError,
     OtherUserError,
@@ -70,6 +73,7 @@ __all__ = [
     "WorkflowUserError",
     "NewerVersionUserError",
     "NoViewerInResponseError",
+    "UnsupportedVersionError",
     "UnsupportedViewerTypeError",
     "from_error",
 ]

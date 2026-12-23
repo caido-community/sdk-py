@@ -10,8 +10,7 @@ from typing import Generic, TypeVar
 class TransportVersion(str, Enum):
     """Bundled GraphQL transport schemas."""
 
-    V0_56 = "0.56.0"
-    V0_57 = "0.57.0"
+    V0_59_1 = "0.59.1"
 
 
 T = TypeVar("T")

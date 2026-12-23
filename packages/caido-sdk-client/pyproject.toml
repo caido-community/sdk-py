@@ -11,15 +11,12 @@ dependencies = [
   "gql[aiohttp,websockets]>=3.5.0",
   "pydantic>=2.11.0",
   "semver>=3.0.4",
+  "typing-extensions>=4.5.0",
 ]
 
 [dependency-groups]
 dev = ["pytest>=8.0.0", "pytest-asyncio>=0.24.0"]
-schema-latest = ["caido-schema-proxy>=0.57.0"]
-schema-v0-56 = ["caido-schema-proxy==0.56.0"]
-
-[tool.uv]
-conflicts = [[{ group = "schema-latest" }, { group = "schema-v0-56" }]]
+schema-latest = ["caido-schema-proxy==0.60.0"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -28,7 +25,7 @@ testpaths = [
   "tests",
   "src/caido_sdk_client/graphql/tests",
   "src/caido_sdk_client/errors/tests",
-  "src/caido_sdk_client/sdks/tests",
+  "src/caido_sdk_client/tests",
 ]
 # Run tests one at a time (no parallel workers); integration tests share one Caido instance
 addopts = ["-p", "no:xdist"]

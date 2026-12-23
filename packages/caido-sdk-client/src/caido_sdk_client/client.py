@@ -8,7 +8,7 @@ from dataclasses import dataclass
 import aiohttp
 
 from caido_sdk_client.auth import AuthManager, AuthOptions
-from caido_sdk_client.errors import InstanceNotReadyError
+from caido_sdk_client.errors import InstanceNotReadyError, UnsupportedVersionError
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.logger import ConsoleLogger, Logger
 from caido_sdk_client.rest import RestClient
@@ -29,6 +29,7 @@ from caido_sdk_client.sdks import (
     UserSDK,
     WorkflowSDK,
 )
+from caido_sdk_client.types.versioned import TransportVersion
 from caido_sdk_client.utils import sleep
 from caido_sdk_client.version import Version
 
@@ -130,7 +131,7 @@ class Client:
         self.findings = FindingSDK(self.graphql)
         self.hosted_file = HostedFileSDK(self.graphql)
         self.instance = InstanceSDK(self.graphql)
-        self.replay = ReplaySDK(self.graphql, self.version)
+        self.replay = ReplaySDK(self.graphql)
         self.request = RequestSDK(self.graphql)
         self.scope = ScopeSDK(self.graphql)
         self.task = TaskSDK(self.graphql)
@@ -156,11 +157,20 @@ class Client:
 
         This must be called before making any API requests.
         It will wait for the instance to be ready and then authenticate.
+
+        Raises:
+            UnsupportedVersionError: If the instance runs a Caido version older than 0.59.1.
         """
         ready_option = options.ready if options is not None else True
         if ready_option is not False:
             await self.ready(
                 ready_option if isinstance(ready_option, ReadyOptions) else None
+            )
+
+        if not await self.version.gte(TransportVersion.V0_59_1.value):
+            raise UnsupportedVersionError(
+                await self.version.get(),
+                TransportVersion.V0_59_1.value,
             )
 
         await self._auth.authenticate()

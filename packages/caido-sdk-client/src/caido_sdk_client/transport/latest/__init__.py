@@ -1,1 +1,1 @@
-"""Latest bundled GraphQL transport (schema 0.57)."""
+"""Latest bundled GraphQL transport (schema 0.60)."""
