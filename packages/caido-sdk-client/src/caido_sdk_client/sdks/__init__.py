@@ -38,7 +38,7 @@ from .replay_session import (
 )
 from .request import RequestSDK, RequestsListBuilder
 from .scope import ScopeSDK
-from .task import ReplayTask, Task, TaskSDK, WorkflowTask
+from .task import ReplayTask, ReplayWsTask, Task, TaskSDK, WorkflowTask
 from .user import UserSDK
 from .workflow import WorkflowSDK
 
@@ -77,6 +77,7 @@ __all__ = [
     "ReplaySessionsListBuilder",
     "ReplaySessionSDK",
     "ReplayTask",
+    "ReplayWsTask",
     "RequestSDK",
     "RequestsListBuilder",
     "ScopeSDK",

@@ -1,7 +1,7 @@
 fragment DnsUpstreamFull on DNSUpstream {
-  id
-  ip
-  name
+    id
+    ip
+    name
 }
 
 query DnsUpstreams {

@@ -67,3 +67,27 @@ class RequestGetOptions:
     """Include request raw body. Default True."""
     response_raw: bool | None = None
     """Include response raw body. Default True."""
+
+
+@dataclass(frozen=True, slots=True)
+class CreateRequestOptions:
+    """Options for creating a request."""
+
+    host: str
+    """The host of the request."""
+    method: str
+    """The HTTP method of the request."""
+    path: str
+    """The path of the request."""
+    port: int
+    """The port of the request."""
+    query: str
+    """The query string of the request."""
+    raw: bytes
+    """The raw request bytes."""
+    source: str
+    """The source of the request."""
+    response: bytes | None = None
+    """The raw response bytes, if any."""
+    sni: str | None = None
+    """The SNI hostname, if any."""

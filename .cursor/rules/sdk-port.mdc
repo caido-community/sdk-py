@@ -46,7 +46,7 @@ These are produced by turms from the versioned `.graphql` documents and schemas.
 To regenerate, run `mise run generate` from the repository root (it resolves the pinned `caido-schema-proxy` versions and runs turms in `packages/caido-sdk-client`).
 `graphql/__generated__/schema.py` is a compatibility re-export of the latest transport so existing imports remain stable.
 The workspace resolves **turms** from Caido’s fork ([`caido/dependency-turms`](https://github.com/caido/dependency-turms) branch `caido`) via `[tool.uv.sources]` in the root `pyproject.toml`, not from PyPI.
-Turms requires fragments to be referenced by at least one operation; standalone fragment-only documents won't pass validation.
+`graphql.config.yaml` turns off the `no_unused_fragments` rule, so documents copied from sdk-js may hold fragments no operation uses.
 
 The latest schema corresponds to the JS SDK's `@caido/schema-proxy` package, pinned to the same version. There is no older schema fork today: sdk-py supports Caido 0.59.1 and newer, like sdk-js.
 

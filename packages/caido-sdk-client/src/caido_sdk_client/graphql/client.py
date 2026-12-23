@@ -48,12 +48,8 @@ class GraphQLClient:
         self._auth = auth
         self._user_agent = user_agent
 
-        self._http_transport, self._http_client = self._create_http_client()
-        self._ws_transport, self._ws_client = self._create_ws_client()
-
-        # Keep transports in sync with auth token changes.
-        self._auth.on_token_refresh(self._on_token_refresh)
-
+    # A gql Client holds one connection at a time, so each operation gets its
+    # own client to let operations run concurrently with the current token.
     def _create_http_client(self) -> tuple[AIOHTTPTransport, Client]:
         access_token = self._auth.get_access_token()
         headers: dict[str, str] = {
@@ -96,11 +92,6 @@ class GraphQLClient:
             fetch_schema_from_transport=False,
         )
         return transport, client
-
-    def _on_token_refresh(self) -> None:
-        """Recreate transports when the auth token changes."""
-        self._http_transport, self._http_client = self._create_http_client()
-        self._ws_transport, self._ws_client = self._create_ws_client()
 
     @staticmethod
     def _to_websocket_url(base_url: str) -> str:
@@ -155,7 +146,8 @@ class GraphQLClient:
                 document,
                 variable_values=dict(variables) if variables is not None else None,
             )
-            result = await self._http_client.execute_async(
+            _, http_client = self._create_http_client()
+            result = await http_client.execute_async(
                 request,
                 upload_files=upload_files,
             )
@@ -193,7 +185,8 @@ class GraphQLClient:
                 document,
                 variable_values=dict(variables) if variables is not None else None,
             )
-            async with self._ws_client as session:
+            _, ws_client = self._create_ws_client()
+            async with ws_client as session:
                 subscription = session.subscribe(request)
                 async for result in subscription:
                     if not isinstance(result, dict):

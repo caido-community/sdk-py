@@ -26,19 +26,19 @@ def test_graphql_client_custom_timeout_ms() -> None:
 
 def test_graphql_client_http_transport_uses_timeout() -> None:
     client = GraphQLClient("http://localhost:8080", _make_auth_mock(), timeout_ms=5000)
-    assert client._http_transport.timeout == 5
+    assert client._create_http_client()[0].timeout == 5
 
 
 def test_graphql_client_http_transport_uses_default_timeout() -> None:
     client = GraphQLClient("http://localhost:8080", _make_auth_mock())
-    assert client._http_transport.timeout == 30
+    assert client._create_http_client()[0].timeout == 30
 
 
 def test_graphql_client_ws_transport_uses_connect_timeout() -> None:
     client = GraphQLClient("http://localhost:8080", _make_auth_mock(), timeout_ms=15000)
-    assert client._ws_transport.connect_timeout == 15
+    assert client._create_ws_client()[0].connect_timeout == 15
 
 
 def test_graphql_client_ws_transport_default_connect_timeout() -> None:
     client = GraphQLClient("http://localhost:8080", _make_auth_mock())
-    assert client._ws_transport.connect_timeout == 30
+    assert client._create_ws_client()[0].connect_timeout == 30
