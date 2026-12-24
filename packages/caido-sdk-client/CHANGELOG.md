@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Each release names the [`@caido/sdk-client`](https://github.com/caido/sdk-js/tree/main/packages/sdk-client) version it mirrors. Releases before 0.4.0 predate this file.
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-24
 
 Mirrors `@caido/sdk-client` 0.6.0.
 
