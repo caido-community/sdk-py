@@ -20,5 +20,5 @@ This is sdk-js [ADR 0001](https://github.com/caido/sdk-js/blob/main/packages/sdk
 
 ## Consequences
 
-- Existing imports of generated enums in `types/` (for example `ProjectStatus` in `types/project.py`) must be replaced by SDK enums with mapping in `convert/`.
+- Every schema enum a caller sees has an SDK enum in `types/`, mapped in `convert/`.
 - New SDK surface starts with its types in `types/`, then the transport wiring.

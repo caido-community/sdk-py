@@ -8,7 +8,6 @@ import pytest
 from caido_sdk_client import Client
 from caido_sdk_client.types import (
     InstanceSettings,
-    OpenAIAISetting,
     SetAISettingsInput,
     SetAnalyticsSettingsInput,
     SetOnboardingSettingsInput,
@@ -29,31 +28,6 @@ async def original_instance_settings(
     await caido.instance.settings.set_onboarding(
         SetOnboardingSettingsInput(analytic=original.onboarding.analytic)
     )
-    # Restore AI provider if one was set
-    if original.ai.openrouter is not None:
-        await caido.instance.settings.set_ai(
-            SetAISettingsInput(openrouter=original.ai.openrouter.api_key)
-        )
-        return
-    if original.ai.openai is not None:
-        await caido.instance.settings.set_ai(
-            SetAISettingsInput(
-                openai=OpenAIAISetting(
-                    api_key=original.ai.openai.api_key,
-                    url=original.ai.openai.url,
-                )
-            )
-        )
-        return
-    if original.ai.anthropic is not None:
-        await caido.instance.settings.set_ai(
-            SetAISettingsInput(anthropic=original.ai.anthropic.api_key)
-        )
-        return
-    if original.ai.google is not None:
-        await caido.instance.settings.set_ai(
-            SetAISettingsInput(google=original.ai.google.api_key)
-        )
 
 
 # `enabled` is `local and cloud`, so only `local` reflects this write.
@@ -78,27 +52,7 @@ async def test_read_and_update_instance_settings(caido: Client) -> None:
     assert onboarding_updated.onboarding.analytic is next_onboarding
 
 
-@pytest.mark.usefixtures("original_instance_settings")
-async def test_set_ai_shorthand_and_object_forms(caido: Client) -> None:
-    """Support shorthand (api key string) and object forms for set_ai."""
-    import time
-
-    original = await caido.instance.settings.get()
-    test_api_key = f"sdk-test-key-{int(time.time() * 1000)}"
-
-    if original.ai.openrouter is not None:
-        await caido.instance.settings.set_ai(
-            SetAISettingsInput(openrouter=test_api_key)
-        )
-        return
-    if original.ai.openai is not None:
-        await caido.instance.settings.set_ai(SetAISettingsInput(openai=test_api_key))
-        return
-    if original.ai.anthropic is not None:
-        await caido.instance.settings.set_ai(SetAISettingsInput(anthropic=test_api_key))
-        return
-    if original.ai.google is not None:
-        await caido.instance.settings.set_ai(SetAISettingsInput(google=test_api_key))
-        return
-    # No AI provider configured; test passes by doing nothing
-    assert True
+async def test_set_ai_raises(caido: Client) -> None:
+    """Setting AI settings raises because Caido 0.59.0 removed them."""
+    with pytest.raises(ValueError, match="AI settings were removed"):
+        await caido.instance.settings.set_ai(SetAISettingsInput(openai="sdk-test-key"))

@@ -14,9 +14,9 @@ if TYPE_CHECKING:
 
 
 def _gte(current: str, threshold: str) -> bool:
-    return semver_module.Version.parse(current) >= semver_module.Version.parse(
-        threshold
-    )
+    return semver_module.Version.parse(
+        current
+    ).finalize_version() >= semver_module.Version.parse(threshold)
 
 
 class Version:
@@ -53,7 +53,10 @@ class Version:
         return resolved
 
     async def gte(self, threshold: SemverLiteral) -> bool:
-        """Return whether the instance version is at least ``threshold``."""
+        """Return whether the instance version is at least ``threshold``.
+
+        Pre-release builds count as their release, so ``0.60.0-rc.1`` satisfies ``0.60.0``.
+        """
         return _gte(await self.get(), threshold)
 
     async def _fetch_from_health(self) -> SemverLiteral:

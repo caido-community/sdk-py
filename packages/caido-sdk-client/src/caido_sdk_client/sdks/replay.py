@@ -1,4 +1,4 @@
-"""Top-level Replay SDK with version-aware transport routing."""
+"""Top-level Replay SDK."""
 
 from __future__ import annotations
 
@@ -9,18 +9,15 @@ from caido_sdk_client.convert.blob import encode_blob
 from caido_sdk_client.errors.all_errors import AllErrors
 from caido_sdk_client.errors.misc import NotFoundUserError, OtherUserError
 from caido_sdk_client.graphql import GraphQLClient
+from caido_sdk_client.graphql.__generated__ import schema as latest
 from caido_sdk_client.sdks.replay_collection import ReplayCollectionSDK
 from caido_sdk_client.sdks.replay_entry import ReplayEntrySDK
 from caido_sdk_client.sdks.replay_session import ReplaySessionSDK
 from caido_sdk_client.sdks.task import ReplayTask, TaskSDK
-from caido_sdk_client.transport.latest.__generated__ import schema as latest
-from caido_sdk_client.transport.v0_56.__generated__ import schema as v0_56
 from caido_sdk_client.types.replay_session import ReplaySendOptions, ReplaySendResult
 from caido_sdk_client.types.strings import IdLike
-from caido_sdk_client.types.versioned import TransportVersion
 from caido_sdk_client.utils.async_iterable import buffer_async_iterable
 from caido_sdk_client.utils.errors import handle_graphql_error
-from caido_sdk_client.version import Version
 
 
 def _placeholders(options: ReplaySendOptions) -> list[dict[str, object]]:
@@ -46,22 +43,14 @@ def _placeholders(options: ReplaySendOptions) -> list[dict[str, object]]:
 class ReplaySDK:
     """Top-level Replay SDK: sessions, collections, entries, and send."""
 
-    def __init__(self, graphql: GraphQLClient, version: Version | None = None) -> None:
+    def __init__(self, graphql: GraphQLClient) -> None:
         self._graphql = graphql
-        self._version = version or Version.of(TransportVersion.V0_57.value)
-        self.entries = ReplayEntrySDK(graphql, self._version)
-        self.sessions = ReplaySessionSDK(graphql, self._version, self.entries)
+        self.entries = ReplayEntrySDK(graphql)
+        self.sessions = ReplaySessionSDK(graphql, self.entries)
         self.collections = ReplayCollectionSDK(graphql)
         self._tasks = TaskSDK(graphql)
 
     async def send(
-        self, session_id: IdLike, options: ReplaySendOptions
-    ) -> ReplaySendResult:
-        if await self._version.gte(TransportVersion.V0_57.value):
-            return await self._send_latest(session_id, options)
-        return await self._send_v0_56(session_id, options)
-
-    async def _send_latest(
         self, session_id: IdLike, options: ReplaySendOptions
     ) -> ReplaySendResult:
         raw_session = await self._graphql.query(
@@ -153,51 +142,6 @@ class ReplaySDK:
                 variables={"sessionId": str(session_id)},
             )
             payload = latest.StartReplayTask.model_validate(raw).startReplayTask
-            if payload.error is not None:
-                handle_graphql_error(cast(AllErrors, payload.error))
-            if payload.task is None:
-                raise OtherUserError("INTERNAL", "startReplayTask returned no task")
-            return ReplayTask(self._graphql, payload.task)
-
-        return await self._wait_for_task(start)
-
-    async def _send_v0_56(
-        self, session_id: IdLike, options: ReplaySendOptions
-    ) -> ReplaySendResult:
-        settings = options.settings
-
-        async def start() -> ReplayTask:
-            raw = await self._graphql.mutation(
-                v0_56.StartReplayTask.Meta.document,
-                variables={
-                    "sessionId": str(session_id),
-                    "input": {
-                        "connection": {
-                            "host": options.connection.host,
-                            "port": options.connection.port,
-                            "isTLS": options.connection.is_tls,
-                            "SNI": options.connection.sni,
-                        },
-                        "raw": encode_blob(options.raw),
-                        "settings": {
-                            "connectionClose": (
-                                settings.connection_close
-                                if settings is not None
-                                and settings.connection_close is not None
-                                else False
-                            ),
-                            "updateContentLength": (
-                                settings.update_content_length
-                                if settings is not None
-                                and settings.update_content_length is not None
-                                else True
-                            ),
-                            "placeholders": _placeholders(options),
-                        },
-                    },
-                },
-            )
-            payload = v0_56.StartReplayTask.model_validate(raw).startReplayTask
             if payload.error is not None:
                 handle_graphql_error(cast(AllErrors, payload.error))
             if payload.task is None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing_extensions import deprecated
+
 from caido_sdk_client.convert.instance_settings import map_to_instance_settings
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
@@ -11,59 +13,18 @@ from caido_sdk_client.graphql.__generated__.schema import (
     SetInstanceSettings,
 )
 from caido_sdk_client.types.instance_settings import (
-    AnthropicAISetting,
-    GoogleAISetting,
     InstanceSettings,
-    OpenAIAISetting,
-    OpenRouterAISetting,
     SetAISettingsInput,
     SetAnalyticsSettingsInput,
     SetInstanceSettingsInput,
     SetOnboardingSettingsInput,
 )
 
-
-def _normalize_anthropic(value: str | AnthropicAISetting) -> dict[str, str]:
-    if isinstance(value, str):
-        return {"apiKey": value}
-    return {"apiKey": value.api_key}
-
-
-def _normalize_google(value: str | GoogleAISetting) -> dict[str, str]:
-    if isinstance(value, str):
-        return {"apiKey": value}
-    return {"apiKey": value.api_key}
-
-
-def _normalize_openai(value: str | OpenAIAISetting) -> dict[str, str | None]:
-    if isinstance(value, str):
-        return {"apiKey": value}
-    return {"apiKey": value.api_key, "url": value.url}
-
-
-def _normalize_openrouter(value: str | OpenRouterAISetting) -> dict[str, str]:
-    if isinstance(value, str):
-        return {"apiKey": value}
-    return {"apiKey": value.api_key}
-
-
-def _normalize_ai_input(input: SetAISettingsInput) -> dict[str, dict]:
-    """Build SettingsAIProviderInput dict (one provider)."""
-    if input.anthropic is not None:
-        return {"anthropic": _normalize_anthropic(input.anthropic)}
-    if input.google is not None:
-        return {"google": _normalize_google(input.google)}
-    if input.openai is not None:
-        return {"openai": _normalize_openai(input.openai)}
-    if input.openrouter is not None:
-        return {"openrouter": _normalize_openrouter(input.openrouter)}
-    raise ValueError("Invalid AI settings input: exactly one provider must be set")
+_AI_SETTINGS_REMOVED = "AI settings were removed from instance settings in Caido 0.59.0"
 
 
 def _build_raw_input(input: SetInstanceSettingsInput) -> dict:
     """Build GraphQL SetInstanceSettingsInput dict (camelCase keys)."""
-    if input.ai is not None:
-        return {"aiProvider": _normalize_ai_input(input.ai)}
     if input.analytics is not None:
         return {"analytics": {"enabled": input.analytics.enabled}}
     if input.onboarding is not None:
@@ -85,6 +46,8 @@ class InstanceSettingsSDK:
 
     async def set(self, input: SetInstanceSettingsInput) -> InstanceSettings:
         """Set an instance setting group."""
+        if input.ai is not None:
+            raise ValueError(_AI_SETTINGS_REMOVED)
         raw = _build_raw_input(input)
         result = await self._graphql.mutation(
             SetInstanceSettings.Meta.document,
@@ -93,9 +56,10 @@ class InstanceSettingsSDK:
         model = SetInstanceSettings.model_validate(result)
         return map_to_instance_settings(model.setInstanceSettings.settings)
 
+    @deprecated("Removed in Caido 0.59.0, always raises.")
     async def set_ai(self, input: SetAISettingsInput) -> InstanceSettings:
-        """Set AI settings for one provider."""
-        return await self.set(SetInstanceSettingsInput(ai=input))
+        """Removed in Caido 0.59.0, always raises."""
+        raise ValueError(_AI_SETTINGS_REMOVED)
 
     async def set_analytics(
         self,

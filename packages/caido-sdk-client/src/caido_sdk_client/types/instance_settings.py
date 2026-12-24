@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from typing_extensions import deprecated
+
 # --- Current settings (output) ---
 
 
@@ -37,16 +39,6 @@ class OpenRouterAISetting:
 
 
 @dataclass(frozen=True)
-class AISettings:
-    """Current AI provider settings."""
-
-    anthropic: AnthropicAISetting | None = None
-    google: GoogleAISetting | None = None
-    openai: OpenAIAISetting | None = None
-    openrouter: OpenRouterAISetting | None = None
-
-
-@dataclass(frozen=True)
 class AnalyticsSettings:
     """Current analytics settings."""
 
@@ -66,7 +58,6 @@ class OnboardingSettings:
 class InstanceSettings:
     """Current instance settings."""
 
-    ai: AISettings
     analytics: AnalyticsSettings
     onboarding: OnboardingSettings
 
@@ -94,6 +85,7 @@ class SetOnboardingSettingsInput:
     analytic: bool
 
 
+@deprecated("Removed in Caido 0.59.0. Use `client.ai.provider` instead.")
 @dataclass(frozen=True)
 class SetAISettingsInput:
     """Input for setting AI provider settings. Exactly one provider must be set."""
