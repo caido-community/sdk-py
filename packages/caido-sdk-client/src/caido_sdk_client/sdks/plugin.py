@@ -205,7 +205,9 @@ class PluginPackage:
 
         Specify manifest_id if the package has multiple backend plugins. The
         returned async iterator yields the event args each time the backend
-        emits it; break out of the `async for` loop to unsubscribe.
+        emits it; break out of the `async for` loop to unsubscribe. Iterate it
+        at least once: closing it before the first iteration leaves the
+        subscription open.
 
         Raises NotFoundUserError if no matching backend plugin is found.
 
