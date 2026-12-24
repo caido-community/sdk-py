@@ -39,10 +39,12 @@ class AuthManager:
         instance_url: str,
         logger: Logger,
         auth_options: AuthOptions | None = None,
+        user_agent: str | None = None,
     ) -> None:
         self._instance_url = instance_url
         self._logger = logger
         self._auth_options = auth_options
+        self._user_agent = user_agent
         self._cache: TokenCache | None = (
             resolve_cache(auth_options.cache, logger)
             if auth_options is not None and auth_options.cache is not None
@@ -136,9 +138,15 @@ class AuthManager:
                 AuthClientOptions(
                     instance_url=self._instance_url,
                     approver=approver,
+                    headers=self._create_instance_headers(),
                 )
             )
         return self._auth_client
+
+    def _create_instance_headers(self) -> dict[str, str] | None:
+        if self._user_agent is None:
+            return None
+        return {"User-Agent": self._user_agent}
 
     def _create_approver(self) -> Any:
         auth = self._auth_options

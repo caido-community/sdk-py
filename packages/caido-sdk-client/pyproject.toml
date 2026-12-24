@@ -7,7 +7,7 @@ authors = [{ name = "Caido Labs Inc.", email = "dev@caido.io" }]
 license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
-  "caido-server-auth>=0.1.3",
+  "caido-server-auth>=0.1.4",
   "gql[aiohttp,websockets]>=3.5.0",
   "pydantic>=2.11.0",
   "semver>=3.0.4",
@@ -26,13 +26,15 @@ testpaths = [
   "src/caido_sdk_client/graphql/tests",
   "src/caido_sdk_client/errors/tests",
   "src/caido_sdk_client/tests",
+  "src/caido_sdk_client/rest/tests",
+  "src/caido_sdk_client/auth/tests",
 ]
 # Run tests one at a time (no parallel workers); integration tests share one Caido instance
 addopts = ["-p", "no:xdist"]
 
 [tool.uv.build-backend]
 # Co-located unit tests live under */tests/; omit from wheels (sdist keeps them for pytest).
-wheel-exclude = ["tests"]
+wheel-exclude = ["tests", "testing"]
 
 [build-system]
 requires = ["uv_build>=0.9.8,<0.10.0"]

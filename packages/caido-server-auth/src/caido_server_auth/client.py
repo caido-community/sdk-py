@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, cast
 from urllib.parse import urlparse
@@ -37,6 +38,7 @@ class AuthClientOptions:
     instance_url: str
     approver: AuthApprover
     timeout_ms: int | None = None
+    headers: Mapping[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +63,7 @@ class AuthClient:
         self._graphql_client = Client(
             transport=AIOHTTPTransport(
                 url=self._graphql_url,
+                headers=options.headers,
                 timeout=self._timeout_seconds,
             ),
             fetch_schema_from_transport=False,
