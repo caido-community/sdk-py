@@ -20,7 +20,7 @@ This is sdk-js [ADR 0002](https://github.com/caido/sdk-js/blob/main/packages/sdk
 ## Build
 
 - Each schema is a uv dependency group in `packages/caido-sdk-client/pyproject.toml` (for example `schema-latest`), pinned to a `caido-schema-proxy` release from PyPI. Groups are declared as conflicting so only one is installed at a time.
-- Pin an override group to the last patch of its minor, and check it against `proxy-backend`'s `schema.graphql` at that tag first. Some `caido-schema-proxy` versions do not match the Caido image with the same tag: the `0.58.0` package still lists `CreateRequestInput.alteration`, which the `0.58.0` server rejects.
+- Pin an override group to the last patch of its minor, and check it against the Caido server schema at that tag first. Some `caido-schema-proxy` versions do not match the Caido image with the same tag: the `0.58.0` package still lists `CreateRequestInput.alteration`, which the `0.58.0` server rejects.
 - `mise run generate` copies each group's `schema.graphql` and runs `turms gen <project>` for every project in `graphql.config.yaml`.
 - `graphql.config.yaml` turns off the `no_unused_fragments` rule, because `errors.graphql` holds fragments that only some operations use.
 - Never edit `__generated__/`. Regenerate it.

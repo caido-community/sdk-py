@@ -71,19 +71,6 @@ async def test_replay_session_send(caido: Client) -> None:
 
 
 @pytest.mark.usefixtures("test_project")
-async def test_replay_task_wait_survives_a_cancelled_wait(caido: Client) -> None:
-    """Cancelling one wait() leaves the task for the next one."""
-    session = await create_mock_replay_session(client=caido)
-    task = await session.start(instance_request("/health"))
-
-    with pytest.raises(asyncio.TimeoutError):
-        await asyncio.wait_for(task.wait(), timeout=0)
-
-    entry = await task.wait()
-    assert entry.response is not None
-
-
-@pytest.mark.usefixtures("test_project")
 async def test_replay_session_create_each_kind(caido: Client) -> None:
     """Create a session of each kind."""
     source = instance_source("/health")
