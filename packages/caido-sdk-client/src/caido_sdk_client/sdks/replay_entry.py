@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Literal, Protocol, TypeAlias, overload
+from typing import Literal, Protocol, TypeAlias, TypeVar, overload
 
 from caido_sdk_client.convert.blob import decode_blob
 from caido_sdk_client.convert.network import map_to_connection_info
 from caido_sdk_client.convert.replay_placeholder import map_to_replay_placeholder
+from caido_sdk_client.convert.replay_ws import map_to_replay_ws_message
 from caido_sdk_client.convert.request import map_to_request, map_to_response
+from caido_sdk_client.errors.misc import NotFoundUserError
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
     ReplayEntry as ReplayEntryOp,
@@ -17,12 +19,15 @@ from caido_sdk_client.graphql.__generated__.schema import (
     ReplayEntryHttpFull,
     ReplayEntryPipelineFull,
     ReplayEntryWsFull,
+    ReplayEntryWsMessages,
+    ReplayEntryWsMessagesReplayentryBaseReplayEntryWs,
 )
 from caido_sdk_client.types.network import ConnectionInfo
 from caido_sdk_client.types.replay_session import (
     AnyReplayEntry,
     ReplayPlaceholder,
     ReplaySessionKind,
+    ReplayWsMessage,
 )
 from caido_sdk_client.types.request import Request, Response
 from caido_sdk_client.types.strings import Id, IdLike
@@ -82,11 +87,15 @@ class ReplayEntrySDK:
         result = ReplayEntryOp.model_validate(raw)
         if result.replayEntry is None:
             return None
-        entry = to_replay_entry(versioned(TransportVersion.V0_59_1, result.replayEntry))
+        entry = to_replay_entry(
+            self._graphql, versioned(TransportVersion.V0_59_1, result.replayEntry)
+        )
         return entry if entry.kind == kind else None
 
 
-def to_replay_entry(fragment: ReplayEntryVersionedFragment) -> AnyReplayEntry:
+def to_replay_entry(
+    graphql: GraphQLClient, fragment: ReplayEntryVersionedFragment
+) -> AnyReplayEntry:
     """Build the replay entry class that matches the fragment type."""
     match fragment.version:
         case TransportVersion.V0_59_1:
@@ -95,7 +104,7 @@ def to_replay_entry(fragment: ReplayEntryVersionedFragment) -> AnyReplayEntry:
                 case ReplayEntryHttpFull():
                     return ReplayEntryHttp(versioned(fragment.version, data))
                 case ReplayEntryWsFull():
-                    return ReplayEntryWs(versioned(fragment.version, data))
+                    return ReplayEntryWs(graphql, versioned(fragment.version, data))
                 case ReplayEntryPipelineFull():
                     return ReplayEntryPipeline(versioned(fragment.version, data))
                 case _:
@@ -158,13 +167,30 @@ class ReplayEntryWs(ReplayEntryBase):
     http: ReplayEntryHttp
     """The upgrade request that opened the WebSocket."""
 
-    def __init__(self, fragment: Versioned[ReplayEntryWsFull]) -> None:
+    def __init__(
+        self, graphql: GraphQLClient, fragment: Versioned[ReplayEntryWsFull]
+    ) -> None:
         super().__init__(fragment.data)
+        self._graphql = graphql
         match fragment.version:
             case TransportVersion.V0_59_1:
                 self.http = ReplayEntryHttp(
                     versioned(fragment.version, fragment.data.http)
                 )
+
+    async def messages(self) -> list[ReplayWsMessage]:
+        """Text and binary messages of the WebSocket, oldest first."""
+        raw = await self._graphql.query(
+            ReplayEntryWsMessages.Meta.document, variables={"id": str(self.id)}
+        )
+        entry = ReplayEntryWsMessages.model_validate(raw).replayEntry
+        if not isinstance(entry, ReplayEntryWsMessagesReplayentryBaseReplayEntryWs):
+            raise NotFoundUserError()
+        return [
+            message
+            for node in entry.messages
+            if (message := map_to_replay_ws_message(node)) is not None
+        ]
 
 
 class ReplayEntryPipeline(ReplayEntryBase):
@@ -192,3 +218,6 @@ class ReplayEntryUnknown:
 
     def __init__(self, data: UnknownFragment) -> None:
         self.typename = data.typename
+
+
+EntryT = TypeVar("EntryT", ReplayEntryHttp, ReplayEntryWs, ReplayEntryPipeline)

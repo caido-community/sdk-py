@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from typing import Literal, overload
 
+from caido_sdk_client.convert.blob import encode_blob
 from caido_sdk_client.convert.connection import map_to_page_info
 from caido_sdk_client.convert.request import map_to_request_response_opt
+from caido_sdk_client.errors.sdk import MissingExpectedValueError
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
+    CreateRequest,
     HTTPQLInput,
     Ordering,
     Request,
@@ -20,6 +23,7 @@ from caido_sdk_client.types.connection import (
     Edge,
 )
 from caido_sdk_client.types.request import (
+    CreateRequestOptions,
     RequestGetOptions,
     RequestResponseOpt,
 )
@@ -198,3 +202,29 @@ class RequestSDK:
         if model.request is None:
             return None
         return map_to_request_response_opt(model.request)
+
+    async def create(self, options: CreateRequestOptions) -> RequestResponseOpt:
+        """Create a request.
+
+        Returns:
+            The created request and optional response.
+        """
+        input: dict[str, object] = {
+            "host": options.host,
+            "method": options.method,
+            "path": options.path,
+            "port": options.port,
+            "query": options.query,
+            "raw": encode_blob(options.raw),
+            "source": options.source,
+            "isTls": options.is_tls,
+        }
+        if options.sni is not None:
+            input["sni"] = options.sni
+        raw = await self._graphql.mutation(
+            CreateRequest.Meta.document, variables={"input": input}
+        )
+        request = await self.get(CreateRequest.model_validate(raw).createRequest.id)
+        if request is None:
+            raise MissingExpectedValueError("request")
+        return request

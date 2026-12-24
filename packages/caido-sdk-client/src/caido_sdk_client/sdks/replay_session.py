@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import builtins
-from typing import Literal, TypeAlias, TypeVar, cast, overload
+from typing import Literal, TypeAlias, TypeVar, overload
 
 from caido_sdk_client.convert.blob import encode_blob
 from caido_sdk_client.convert.connection import map_to_page_info
+from caido_sdk_client.convert.replay_pipeline import (
+    map_to_pipeline_strategy,
+    to_pipeline_strategy_input,
+)
 from caido_sdk_client.convert.replay_placeholder import to_replay_placeholder_input
-from caido_sdk_client.errors.all_errors import AllErrors
 from caido_sdk_client.errors.misc import (
     InvalidInputError,
     NotFoundUserError,
@@ -16,10 +19,12 @@ from caido_sdk_client.errors.misc import (
 )
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
+    CreateReplayPipelineSession,
     CreateReplaySession,
     DeleteReplaySessions,
     MoveReplaySession,
     RenameReplaySession,
+    ReplayEntryHttpPipelineDraftHttpEntryOperationKind,
     ReplaySessionEntries,
     ReplaySessionEntriesReplaysessionBaseCatchAll,
     ReplaySessionHttpMeta,
@@ -27,15 +32,18 @@ from caido_sdk_client.graphql.__generated__.schema import (
     ReplaySessionPipelineMeta,
     ReplaySessions,
     ReplaySessionWsMeta,
+    ReplayTaskMeta,
     SetActiveReplaySessionEntry,
     StartReplayTask,
     UpdateReplayEntryDraft,
+    UpdateReplayPipelineDraftRequests,
     UpdateReplaySessionSettings,
 )
 from caido_sdk_client.graphql.__generated__.schema import (
     ReplaySession as ReplaySessionOp,
 )
 from caido_sdk_client.sdks.replay_entry import (
+    EntryT,
     ReplayEntryHttp,
     ReplayEntryPipeline,
     ReplayEntrySDK,
@@ -43,7 +51,7 @@ from caido_sdk_client.sdks.replay_entry import (
     UnknownFragment,
     to_replay_entry,
 )
-from caido_sdk_client.sdks.task import ReplayTask, TaskSDK
+from caido_sdk_client.sdks.task import ReplayTask, ReplayWsTask, TaskSDK
 from caido_sdk_client.types.connection import ConnectionQueryResult, Edge
 from caido_sdk_client.types.network import ConnectionInfoInput
 from caido_sdk_client.types.replay_session import (
@@ -52,6 +60,8 @@ from caido_sdk_client.types.replay_session import (
     CreateReplaySessionOptions,
     CreateReplaySessionPipelineOptions,
     CreateReplaySessionWsOptions,
+    PipelineStrategyOptions,
+    PipelineStrategySequentialOptions,
     ReplayHttpRequestInput,
     ReplayHttpSendOptions,
     ReplayRequestSource,
@@ -59,6 +69,7 @@ from caido_sdk_client.types.replay_session import (
     ReplayRequestSourceRaw,
     ReplaySessionHttpSettings,
     ReplaySessionKind,
+    ReplaySessionPipelineSettings,
 )
 from caido_sdk_client.types.strings import Cursor, Id, IdLike
 from caido_sdk_client.types.versioned import TransportVersion, Versioned, versioned
@@ -73,7 +84,16 @@ ReplaySessionFragment: TypeAlias = (
 )
 ReplaySessionVersionedFragment = Versioned[ReplaySessionFragment]
 
-EntryT = TypeVar("EntryT", ReplayEntryHttp, ReplayEntryWs, ReplayEntryPipeline)
+SessionFragmentT = TypeVar(
+    "SessionFragmentT",
+    ReplaySessionHttpMeta,
+    ReplaySessionWsMeta,
+    ReplaySessionPipelineMeta,
+)
+
+_DEFAULT_PIPELINE_STRATEGY: PipelineStrategyOptions = PipelineStrategySequentialOptions(
+    abort_on_failure=False
+)
 
 # Caido sends with these values while a session has never saved its settings.
 _DEFAULT_HTTP_SETTINGS = ReplaySessionHttpSettings(
@@ -178,7 +198,7 @@ class ReplaySessionEntriesListBuilder(ListBuilder[EntryT, None, None]):
                 for edge in session.entries.edges
                 if isinstance(
                     entry := to_replay_entry(
-                        versioned(TransportVersion.V0_59_1, edge.node)
+                        self._graphql, versioned(TransportVersion.V0_59_1, edge.node)
                     ),
                     self._entry_type,
                 )
@@ -248,20 +268,67 @@ class ReplaySessionSDK:
                 )
             )
         """
-        input: dict[str, object] = {"kind": options.kind.value}
+        match options:
+            case CreateReplaySessionHttpOptions() | CreateReplaySessionWsOptions():
+                return await self._create_session(options)
+            case CreateReplaySessionPipelineOptions():
+                return await self._create_pipeline(options)
+
+    async def _create_session(
+        self, options: CreateReplaySessionHttpOptions | CreateReplaySessionWsOptions
+    ) -> AnyReplaySession:
+        input: dict[str, object] = {
+            "kind": options.kind.value,
+            "requestSource": _to_request_source_input(options.request),
+        }
         if options.collection_id is not None:
             input["collectionId"] = str(options.collection_id)
-        if not isinstance(options, CreateReplaySessionPipelineOptions):
-            input["requestSource"] = _to_request_source_input(options.request)
         raw = await self._graphql.mutation(
             CreateReplaySession.Meta.document,
             variables={"input": input},
         )
         payload = CreateReplaySession.model_validate(raw).createReplaySession
         if payload.error is not None:
-            handle_graphql_error(cast(AllErrors, payload.error))
+            handle_graphql_error(payload.error)
         if payload.session is None:
             raise OtherUserError("INTERNAL", "createReplaySession returned no session")
+        return _to_replay_session(
+            self._graphql,
+            self,
+            versioned(TransportVersion.V0_59_1, payload.session),
+        )
+
+    async def _create_pipeline(
+        self, options: CreateReplaySessionPipelineOptions
+    ) -> AnyReplaySession:
+        input: dict[str, object] = {
+            "requestSources": [
+                _to_request_source_input(request) for request in options.requests
+            ],
+            "settings": {
+                "strategy": to_pipeline_strategy_input(
+                    options.strategy
+                    if options.strategy is not None
+                    else _DEFAULT_PIPELINE_STRATEGY
+                ),
+                "updateContentLength": True,
+            },
+        }
+        if options.collection_id is not None:
+            input["collectionId"] = str(options.collection_id)
+        raw = await self._graphql.mutation(
+            CreateReplayPipelineSession.Meta.document,
+            variables={"input": input},
+        )
+        payload = CreateReplayPipelineSession.model_validate(
+            raw
+        ).createReplayPipelineHttpSession
+        if payload.error is not None:
+            handle_graphql_error(payload.error)
+        if payload.session is None:
+            raise OtherUserError(
+                "INTERNAL", "createReplayPipelineHttpSession returned no session"
+            )
         return _to_replay_session(
             self._graphql,
             self,
@@ -317,60 +384,147 @@ class ReplaySessionSDK:
         id: IdLike,
         request: ReplayHttpRequestInput | None = None,
         options: ReplayHttpSendOptions | None = None,
-    ) -> ReplayTask:
+    ) -> ReplayTask[ReplayEntryHttp]:
         """Start sending an HTTP session. Use `ReplaySessionHttp.start()` instead."""
+        session = await self._get_session_to_send(id, ReplaySessionHttpMeta)
+        entry_id = _get_entry_to_send(session)
+
+        # startReplayTask only sends the draft, so the request goes through it.
+        if request is not None:
+            await self._update_http_draft(entry_id, request)
+        await self._update_settings(session, options)
+
+        task = await self._start_task(id)
+        return ReplayTask(
+            self._graphql, task, self._task_sdk, self._entry_sdk, ReplayEntryHttp
+        )
+
+    async def _start_ws(
+        self,
+        id: IdLike,
+        request: ReplayHttpRequestInput | None = None,
+    ) -> ReplayWsTask:
+        """Open the WebSocket of a session. Use `ReplaySessionWs.send()` instead."""
+        session = await self._get_session_to_send(id, ReplaySessionWsMeta)
+        entry_id = _get_entry_to_send(session)
+
+        if request is not None:
+            await self._update_http_draft(
+                await self._get_ws_http_entry_id(entry_id), request
+            )
+
+        task = await self._start_task(id)
+        return ReplayWsTask(self._graphql, task, self._task_sdk, self._entry_sdk)
+
+    async def _start_pipeline(
+        self,
+        id: IdLike,
+        requests: builtins.list[ReplayRequestSource] | None = None,
+    ) -> ReplayTask[ReplayEntryPipeline]:
+        """Start sending a pipeline session.
+
+        Use `ReplaySessionPipeline.start()` instead.
+        """
+        session = await self._get_session_to_send(id, ReplaySessionPipelineMeta)
+        entry_id = _get_entry_to_send(session)
+
+        if requests is not None:
+            await self._replace_pipeline_requests(entry_id, requests)
+
+        task = await self._start_task(id)
+        return ReplayTask(
+            self._graphql, task, self._task_sdk, self._entry_sdk, ReplayEntryPipeline
+        )
+
+    async def _get_session_to_send(
+        self, id: IdLike, session_type: type[SessionFragmentT]
+    ) -> SessionFragmentT:
         raw = await self._graphql.query(
             ReplaySessionOp.Meta.document, variables={"id": str(id)}
         )
         session = ReplaySessionOp.model_validate(raw).replaySession
         if session is None:
             raise NotFoundUserError()
-        if not isinstance(session, ReplaySessionHttpMeta):
-            raise InvalidInputError("The replay session is not an HTTP session")
+        if not isinstance(session, session_type):
+            raise InvalidInputError("The replay session is of another kind")
+        return session
 
-        entry_id = session.activeEntry.id if session.activeEntry is not None else None
-        if entry_id is None and len(session.entries.edges) > 0:
-            entry_id = session.entries.edges[-1].node.id
-        if entry_id is None:
-            raise InvalidInputError("The replay session has no entry to send")
-
-        # startReplayTask only sends the draft, so the request goes through it.
-        if request is not None:
-            await self._graphql.mutation(
-                UpdateReplayEntryDraft.Meta.document,
-                variables={
-                    "id": entry_id,
-                    "input": {
-                        "http": {
-                            "connection": _to_connection_info_input(request.connection),
-                            "raw": encode_blob(request.raw),
-                            "editorState": encode_blob(request.raw),
-                            "settings": {
-                                "placeholders": [
-                                    to_replay_placeholder_input(placeholder)
-                                    for placeholder in (
-                                        request.placeholders
-                                        if request.placeholders is not None
-                                        else []
-                                    )
-                                ]
-                            },
-                        }
-                    },
-                },
-            )
-        await self._update_settings(session, options)
-
-        started = await self._graphql.mutation(
+    async def _start_task(self, session_id: IdLike) -> ReplayTaskMeta:
+        raw = await self._graphql.mutation(
             StartReplayTask.Meta.document,
-            variables={"sessionId": str(id)},
+            variables={"sessionId": str(session_id)},
         )
-        payload = StartReplayTask.model_validate(started).startReplayTask
+        payload = StartReplayTask.model_validate(raw).startReplayTask
         if payload.error is not None:
-            handle_graphql_error(cast(AllErrors, payload.error))
+            handle_graphql_error(payload.error)
         if payload.task is None:
             raise OtherUserError("INTERNAL", "startReplayTask returned no task")
-        return ReplayTask(self._graphql, payload.task, self._task_sdk, self._entry_sdk)
+        return payload.task
+
+    async def _get_ws_http_entry_id(self, entry_id: IdLike) -> Id:
+        entry = await self._entry_sdk.get(entry_id, ReplaySessionKind.WS)
+        if entry is None:
+            raise NotFoundUserError()
+        return entry.http.id
+
+    # Caido keeps no copy of unsent pipeline changes, so they are replaced.
+    async def _replace_pipeline_requests(
+        self, entry_id: IdLike, requests: builtins.list[ReplayRequestSource]
+    ) -> None:
+        entry = await self._entry_sdk.get(entry_id, ReplaySessionKind.PIPELINE)
+        if entry is None:
+            raise NotFoundUserError()
+        await self._graphql.mutation(
+            UpdateReplayPipelineDraftRequests.Meta.document,
+            variables={
+                "id": str(entry_id),
+                "input": {
+                    "operations": [
+                        *(
+                            {
+                                "operation": ReplayEntryHttpPipelineDraftHttpEntryOperationKind.REMOVE.value,
+                                "httpEntryId": str(http.id),
+                            }
+                            for http in entry.http_entries
+                        ),
+                        *(
+                            {
+                                "operation": ReplayEntryHttpPipelineDraftHttpEntryOperationKind.ADD.value,
+                                "requestSource": _to_request_source_input(request),
+                            }
+                            for request in requests
+                        ),
+                    ]
+                },
+            },
+        )
+
+    async def _update_http_draft(
+        self, entry_id: IdLike, request: ReplayHttpRequestInput
+    ) -> None:
+        await self._graphql.mutation(
+            UpdateReplayEntryDraft.Meta.document,
+            variables={
+                "id": str(entry_id),
+                "input": {
+                    "http": {
+                        "connection": _to_connection_info_input(request.connection),
+                        "raw": encode_blob(request.raw),
+                        "editorState": encode_blob(request.raw),
+                        "settings": {
+                            "placeholders": [
+                                to_replay_placeholder_input(placeholder)
+                                for placeholder in (
+                                    request.placeholders
+                                    if request.placeholders is not None
+                                    else []
+                                )
+                            ]
+                        },
+                    }
+                },
+            },
+        )
 
     async def _update_settings(
         self,
@@ -492,7 +646,7 @@ class ReplaySessionHttp(ReplaySessionBase):
         self,
         request: ReplayHttpRequestInput | None = None,
         options: ReplayHttpSendOptions | None = None,
-    ) -> ReplayTask:
+    ) -> ReplayTask[ReplayEntryHttp]:
         """Start sending a request and return without waiting for the response."""
         return await self._session_sdk._start_http(self.id, request, options)
 
@@ -513,11 +667,28 @@ class ReplaySessionWs(ReplaySessionBase):
     def entries(self) -> ReplaySessionEntriesListBuilder[ReplayEntryWs]:
         return ReplaySessionEntriesListBuilder(self._graphql, self.id, ReplayEntryWs)
 
+    async def send(self, request: ReplayHttpRequestInput | None = None) -> ReplayWsTask:
+        """Open the WebSocket.
+
+        Without a request, opens it with the upgrade request the session holds.
+        A request replaces the session draft.
+
+        Example:
+            ws = await session.send()
+            await ws.send_message("hello")
+            async for message in ws.messages():
+                print(message.direction, message.raw)
+            await ws.close()
+        """
+        return await self._session_sdk._start_ws(self.id, request)
+
 
 class ReplaySessionPipeline(ReplaySessionBase):
     """Replay session that sends several HTTP requests together."""
 
     kind: Literal[ReplaySessionKind.PIPELINE] = ReplaySessionKind.PIPELINE
+    settings: ReplaySessionPipelineSettings | None
+    """None until the session saves its own settings."""
 
     def __init__(
         self,
@@ -526,11 +697,44 @@ class ReplaySessionPipeline(ReplaySessionBase):
         fragment: Versioned[ReplaySessionPipelineMeta],
     ) -> None:
         super().__init__(graphql, session_sdk, fragment.data)
+        match fragment.version:
+            case TransportVersion.V0_59_1:
+                settings = fragment.data.settings
+                self.settings = (
+                    ReplaySessionPipelineSettings(
+                        strategy=map_to_pipeline_strategy(settings.strategy),
+                        update_content_length=settings.updateContentLength,
+                        strip_http2_connection_headers=settings.stripHttp2ConnectionHeaders,
+                    )
+                    if settings is not None
+                    else None
+                )
 
     def entries(self) -> ReplaySessionEntriesListBuilder[ReplayEntryPipeline]:
         return ReplaySessionEntriesListBuilder(
             self._graphql, self.id, ReplayEntryPipeline
         )
+
+    async def send(
+        self, requests: list[ReplayRequestSource] | None = None
+    ) -> ReplayEntryPipeline:
+        """Send requests together and wait for their responses.
+
+        Without requests, sends the requests the session holds. Unsent changes
+        to the session requests are replaced.
+
+        Example:
+            entry = await session.send([first, second])
+            [http.response.status_code for http in entry.http_entries if http.response]
+        """
+        task = await self.start(requests)
+        return await task.wait()
+
+    async def start(
+        self, requests: list[ReplayRequestSource] | None = None
+    ) -> ReplayTask[ReplayEntryPipeline]:
+        """Start sending requests and return without waiting for the responses."""
+        return await self._session_sdk._start_pipeline(self.id, requests)
 
 
 class ReplaySessionUnknown:
@@ -567,6 +771,17 @@ def _to_replay_session(
                     )
                 case _:
                     return ReplaySessionUnknown(data)
+
+
+def _get_entry_to_send(
+    session: ReplaySessionHttpMeta | ReplaySessionWsMeta | ReplaySessionPipelineMeta,
+) -> str:
+    entry_id = session.activeEntry.id if session.activeEntry is not None else None
+    if entry_id is None and len(session.entries.edges) > 0:
+        entry_id = session.entries.edges[-1].node.id
+    if entry_id is None:
+        raise InvalidInputError("The replay session has no entry to send")
+    return entry_id
 
 
 def _map_to_http_settings(

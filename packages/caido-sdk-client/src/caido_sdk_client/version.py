@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 import semver as semver_module
 
+from caido_sdk_client.types.health import parse_health
 from caido_sdk_client.types.semver import SemverLiteral
 
 if TYPE_CHECKING:
@@ -64,10 +65,6 @@ class Version:
         if rest is None:
             raise RuntimeError("Version handle has no RestClient for lazy resolution")
         response: object = await rest.get("/health")
-        if not isinstance(response, dict) or not isinstance(
-            response.get("version"), str
-        ):
-            raise ValueError("Health response did not contain a semantic version")
-        version = response["version"]
+        version = parse_health(response).version
         semver_module.Version.parse(version)
         return version

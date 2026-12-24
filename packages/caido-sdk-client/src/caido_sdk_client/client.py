@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
 
 from caido_sdk_client.auth import AuthManager, AuthOptions
 from caido_sdk_client.errors import InstanceNotReadyError, UnsupportedVersionError
@@ -29,45 +28,16 @@ from caido_sdk_client.sdks import (
     UserSDK,
     WorkflowSDK,
 )
+from caido_sdk_client.types.health import (
+    ConnectOptions,
+    Health,
+    ReadyOptions,
+    parse_health,
+)
 from caido_sdk_client.types.versioned import TransportVersion
 from caido_sdk_client.user_agent import build_user_agent
 from caido_sdk_client.utils import sleep
 from caido_sdk_client.version import Version
-
-
-@dataclass(frozen=True, slots=True)
-class ReadyOptions:
-    """Options for the ready() method."""
-
-    interval: int = 5000
-    """Interval between health checks in milliseconds."""
-
-    retries: int = 5
-    """Maximum number of retries before giving up."""
-
-    timeout: int = 5000
-    """Per-request timeout in milliseconds."""
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectOptions:
-    """Options for the connect() method."""
-
-    ready: ReadyOptions | bool = True
-    """Whether to wait for the instance to be ready after authentication.
-    If True, uses default ready options.
-    If False, skips the ready check.
-    If a ReadyOptions object, uses those options for the ready check.
-    """
-
-
-@dataclass(frozen=True, slots=True)
-class Health:
-    """Health status of a Caido instance."""
-
-    name: str
-    version: str
-    ready: bool
 
 
 class Client:
@@ -203,12 +173,8 @@ class Client:
 
         Pings the /health endpoint and returns instance metadata.
         """
-        data = await self.rest.get("/health", timeout_ms=timeout)
-        return Health(
-            name=data["name"],
-            version=data["version"],
-            ready=data["ready"],
-        )
+        response = await self.rest.get("/health", timeout_ms=timeout)
+        return parse_health(response)
 
     async def ready(self, options: ReadyOptions | None = None) -> None:
         """Wait for the Caido instance to be ready.
@@ -225,8 +191,8 @@ class Client:
 
         async def check_health() -> bool:
             try:
-                result = await self.health(timeout=timeout)
-                return result.ready
+                response = await self.rest.get("/health", timeout_ms=timeout)
+                return parse_health(response).ready
             except Exception:
                 return False
 

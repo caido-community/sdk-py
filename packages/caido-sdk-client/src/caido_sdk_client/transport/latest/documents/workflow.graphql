@@ -10,13 +10,6 @@ fragment WorkflowFull on Workflow {
   updatedAt
 }
 
-fragment WorkflowTaskMeta on WorkflowTask {
-  ...TaskMeta
-  workflow {
-    id
-  }
-}
-
 query Workflows {
   workflows {
     ...WorkflowFull

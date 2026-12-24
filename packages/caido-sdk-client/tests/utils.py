@@ -6,11 +6,12 @@ import os
 from urllib.parse import urlsplit
 
 import aiohttp
-from caido_sdk_client import Client, ReplaySessionHttp
+from caido_sdk_client import Client, ReplaySessionHttp, ReplayWsTask
 from caido_sdk_client.types import (
     ConnectionInfoInput,
     CreateFindingOptions,
     CreateReplaySessionHttpOptions,
+    CreateReplaySessionWsOptions,
     Finding,
     ReplayHttpRequestInput,
     ReplayRequestSourceRaw,
@@ -56,13 +57,40 @@ def instance_request(path: str) -> ReplayHttpRequestInput:
     )
 
 
-async def create_mock_replay_session(*, client: Client) -> ReplaySessionHttp:
-    """Create an HTTP replay session that requests the instance under test."""
-    request = instance_request("/health")
-    return await client.replay.session.create(
-        CreateReplaySessionHttpOptions(
+def instance_source(path: str) -> ReplayRequestSourceRaw:
+    """`instance_request` as a session request source."""
+    request = instance_request(path)
+    return ReplayRequestSourceRaw(raw=request.raw, connection=request.connection)
+
+
+async def open_echo_ws(*, client: Client) -> ReplayWsTask:
+    """Open a WebSocket to an echo server. Close it when the test finishes."""
+    session = await client.replay.session.create(
+        CreateReplaySessionWsOptions(
             request=ReplayRequestSourceRaw(
-                raw=request.raw, connection=request.connection
+                raw="\r\n".join(
+                    [
+                        "GET / HTTP/1.1",
+                        "Host: echo.websocket.org",
+                        "Upgrade: websocket",
+                        "Connection: Upgrade",
+                        "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
+                        "Sec-WebSocket-Version: 13",
+                        "",
+                        "",
+                    ]
+                ),
+                connection=ConnectionInfoInput(
+                    host="echo.websocket.org", port=443, is_tls=True
+                ),
             ),
         )
+    )
+    return await session.send()
+
+
+async def create_mock_replay_session(*, client: Client) -> ReplaySessionHttp:
+    """Create an HTTP replay session that requests the instance under test."""
+    return await client.replay.session.create(
+        CreateReplaySessionHttpOptions(request=instance_source("/health"))
     )

@@ -6,27 +6,40 @@ import asyncio
 import builtins
 from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import Generic
 
-from caido_sdk_client.errors.all_errors import AllErrors
+from caido_sdk_client.convert.blob import encode_blob
+from caido_sdk_client.convert.replay_ws import map_to_replay_ws_message
 from caido_sdk_client.errors.misc import OtherUserError
 from caido_sdk_client.graphql import GraphQLClient
 from caido_sdk_client.graphql.__generated__.schema import (
     CancelTask,
     FinishedTask,
     ReplayTaskMeta,
+    SendReplayWsMessage,
+    StopReplayWsTasks,
     TaskMetaBase,
     Tasks,
     WorkflowTaskMeta,
 )
-from caido_sdk_client.types.replay_session import ReplaySessionKind
+from caido_sdk_client.sdks.replay_entry import (
+    EntryT,
+    ReplayEntryHttp,
+    ReplayEntryPipeline,
+    ReplayEntrySDK,
+    ReplayEntryWs,
+)
+from caido_sdk_client.types.replay_session import (
+    AnyReplayEntry,
+    ReplayWsMessage,
+    ReplayWsMessageDirection,
+    ReplayWsMessageFormat,
+)
 from caido_sdk_client.types.strings import Id, IdLike
 from caido_sdk_client.types.task import TaskResult, TaskStatus
 from caido_sdk_client.utils.async_iterable import filter_async_iterable
 from caido_sdk_client.utils.errors import handle_graphql_error
-
-if TYPE_CHECKING:
-    from caido_sdk_client.sdks.replay_entry import ReplayEntryHttp, ReplayEntrySDK
+from caido_sdk_client.utils.replay_ws_messages import stream_replay_ws_messages
 
 
 class TaskSDK:
@@ -96,7 +109,7 @@ class Task:
         )
         result = CancelTask.model_validate(raw)
         if result.cancelTask.error is not None:
-            handle_graphql_error(cast(AllErrors, result.cancelTask.error))
+            handle_graphql_error(result.cancelTask.error)
 
 
 _RUNNING_CHECK_INTERVAL_MS = 500
@@ -118,7 +131,7 @@ class _ReplayTaskEnded:
     pass
 
 
-class ReplayTask(Task):
+class ReplayTask(Task, Generic[EntryT]):
     """A running replay send."""
 
     replay_entry_id: Id
@@ -129,12 +142,14 @@ class ReplayTask(Task):
         data: ReplayTaskMeta,
         task_sdk: TaskSDK,
         entry_sdk: ReplayEntrySDK,
+        entry_type: type[EntryT],
     ) -> None:
         super().__init__(graphql, data)
         self.replay_entry_id = Id(data.replayEntry.id)
         self._task_sdk = task_sdk
         self._entry_sdk = entry_sdk
-        self._result: asyncio.Future[ReplayEntryHttp] | None = None
+        self._entry_type: type[EntryT] = entry_type
+        self._result: asyncio.Future[EntryT] | None = None
         self._outcome: _ReplayTaskOutcome | None = None
 
     @property
@@ -147,20 +162,27 @@ class ReplayTask(Task):
         """Why the send failed, from its entry. None until `wait()` returns."""
         return self._outcome.error if self._outcome is not None else None
 
-    async def wait(self) -> ReplayEntryHttp:
+    async def wait(self) -> EntryT:
         """Wait for the task to finish and return its entry."""
         if self._result is None:
             self._result = asyncio.ensure_future(self._wait_for_entry())
         return await asyncio.shield(self._result)
 
-    async def _wait_for_entry(self) -> ReplayEntryHttp:
+    async def _is_running(self) -> bool:
+        tasks = await self._task_sdk.list()
+        return any(task.id == self.id for task in tasks)
+
+    async def _wait_for_entry(self) -> EntryT:
         finished = self._graphql.subscribe(FinishedTask.Meta.document)
         try:
             end = await self._wait_for_end(finished)
         finally:
             await finished.aclose()
 
-        entry = await self._entry_sdk.get(self.replay_entry_id, ReplaySessionKind.HTTP)
+        entry = _of_type(
+            await self._entry_sdk.get(self.replay_entry_id, self._entry_type.kind),
+            self._entry_type,
+        )
         if entry is None:
             raise OtherUserError("INTERNAL", "Replay entry not found")
         self._outcome = _ReplayTaskOutcome(
@@ -204,15 +226,101 @@ class ReplayTask(Task):
             next_event.cancel()
             await asyncio.gather(next_event, return_exceptions=True)
 
-    async def _is_running(self) -> bool:
-        tasks = await self._task_sdk.list()
-        return any(task.id == self.id for task in tasks)
+
+class ReplayWsTask(ReplayTask[ReplayEntryWs]):
+    """An open replay WebSocket. Close it with `close()` when done."""
+
+    def __init__(
+        self,
+        graphql: GraphQLClient,
+        data: ReplayTaskMeta,
+        task_sdk: TaskSDK,
+        entry_sdk: ReplayEntrySDK,
+    ) -> None:
+        super().__init__(graphql, data, task_sdk, entry_sdk, ReplayEntryWs)
+
+    async def send_message(self, data: str | bytes) -> ReplayWsMessage:
+        """Send a message to the server. A string is sent as text, bytes as binary."""
+        is_text = isinstance(data, str)
+        raw = await self._graphql.mutation(
+            SendReplayWsMessage.Meta.document,
+            variables={
+                "task": str(self.id),
+                "input": {
+                    "ws": {
+                        "data": encode_blob(data),
+                        "direction": ReplayWsMessageDirection.TO_SERVER.value,
+                        "format": ReplayWsMessageFormat.TEXT.value
+                        if is_text
+                        else ReplayWsMessageFormat.BINARY.value,
+                    }
+                },
+            },
+        )
+        payload = SendReplayWsMessage.model_validate(raw).sendReplayTaskMessage
+        if payload.error is not None:
+            handle_graphql_error(payload.error)
+        message = (
+            map_to_replay_ws_message(payload.message)
+            if payload.message is not None
+            else None
+        )
+        if message is None:
+            raise OtherUserError(
+                "INTERNAL", "sendReplayTaskMessage returned no message"
+            )
+        return message
+
+    def messages(self) -> AsyncIterator[ReplayWsMessage]:
+        """Text and binary messages of the WebSocket, oldest first.
+
+        Includes the ones sent before the call. Ends once the WebSocket is closed.
+        Breaking out of the loop does not close the WebSocket; call `close()`.
+
+        Example:
+            async for message in ws.messages():
+                print(message.direction, message.raw)
+        """
+        return stream_replay_ws_messages(
+            graphql=self._graphql,
+            entry_sdk=self._entry_sdk,
+            replay_entry_id=self.replay_entry_id,
+            wait=self.wait,
+        )
+
+    async def close(self) -> None:
+        """Close the WebSocket. Does nothing if it is already closed."""
+        raw = await self._graphql.mutation(
+            StopReplayWsTasks.Meta.document,
+            variables={"taskIds": [str(self.id)]},
+        )
+        error = StopReplayWsTasks.model_validate(raw).stopReplayWsTasks.error
+        if error is not None and error.typename != "UnknownIdUserError":
+            handle_graphql_error(error)
 
 
-def _to_task_status(entry: ReplayEntryHttp) -> TaskStatus:
+def _of_type(entry: AnyReplayEntry | None, entry_type: type[EntryT]) -> EntryT | None:
+    return entry if isinstance(entry, entry_type) else None
+
+
+def _to_task_status(
+    entry: ReplayEntryHttp | ReplayEntryWs | ReplayEntryPipeline,
+) -> TaskStatus:
     if entry.error is not None:
         return TaskStatus.ERROR
-    return TaskStatus.DONE if entry.response is not None else TaskStatus.CANCELLED
+    match entry:
+        case ReplayEntryHttp():
+            return (
+                TaskStatus.DONE if entry.response is not None else TaskStatus.CANCELLED
+            )
+        case ReplayEntryPipeline():
+            return (
+                TaskStatus.DONE
+                if any(http.response is not None for http in entry.http_entries)
+                else TaskStatus.CANCELLED
+            )
+        case ReplayEntryWs():
+            return TaskStatus.DONE
 
 
 class WorkflowTask(Task):

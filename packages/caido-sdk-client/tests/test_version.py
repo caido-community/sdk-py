@@ -14,11 +14,11 @@ class FakeRestClient:
     def __init__(self) -> None:
         self.calls = 0
 
-    async def get(self, path: str) -> dict[str, str]:
+    async def get(self, path: str) -> dict[str, object]:
         assert path == "/health"
         self.calls += 1
         await asyncio.sleep(0)
-        return {"version": "0.57.1"}
+        return {"name": "caido", "version": "0.57.1", "ready": True}
 
 
 async def test_lazy_version_resolution_is_shared_and_cached() -> None:

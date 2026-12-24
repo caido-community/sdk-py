@@ -11,6 +11,13 @@ fragment ReplayTaskMeta on ReplayTask {
   }
 }
 
+fragment WorkflowTaskMeta on WorkflowTask {
+  ...TaskMeta
+  workflow {
+    id
+  }
+}
+
 query Tasks {
   tasks {
     ...TaskMeta
@@ -44,11 +51,7 @@ subscription FinishedTask {
     }
     status
     error {
-      __typename
       code
-      ... on RankUserError {
-        ...RankUserErrorFull
-      }
     }
   }
 }

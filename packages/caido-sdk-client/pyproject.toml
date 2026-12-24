@@ -29,6 +29,8 @@ testpaths = [
   "src/caido_sdk_client/rest/tests",
   "src/caido_sdk_client/auth/tests",
   "src/caido_sdk_client/sdks/tests",
+  "src/caido_sdk_client/utils/tests",
+  "src/caido_sdk_client/transport/latest/convert/tests",
 ]
 # Run tests one at a time (no parallel workers); integration tests share one Caido instance
 addopts = ["-p", "no:xdist"]

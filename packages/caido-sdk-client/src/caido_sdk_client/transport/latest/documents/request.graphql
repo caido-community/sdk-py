@@ -79,3 +79,9 @@ query Requests(
     }
   }
 }
+
+mutation CreateRequest($input: CreateRequestInput!) {
+  createRequest(input: $input) {
+    id
+  }
+}

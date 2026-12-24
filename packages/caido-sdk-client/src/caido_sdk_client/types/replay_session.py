@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from typing import TYPE_CHECKING, Literal, TypeAlias, Union
 
 from typing_extensions import deprecated
 
 from caido_sdk_client.types.network import ConnectionInfoInput
-from caido_sdk_client.types.strings import IdLike
+from caido_sdk_client.types.strings import Id, IdLike
 from caido_sdk_client.types.task import TaskStatus
 
 if TYPE_CHECKING:
@@ -184,10 +185,75 @@ class CreateReplaySessionWsOptions:
     kind: Literal[ReplaySessionKind.WS] = ReplaySessionKind.WS
 
 
+class PipelineStrategy(StrEnum):
+    """How a pipeline sends its requests."""
+
+    SEQUENTIAL = "SEQUENTIAL"
+    LAST_BYTE_SYNCHRONIZATION = "LAST_BYTE_SYNCHRONIZATION"
+    SINGLE_PACKET_ATTACK = "SINGLE_PACKET_ATTACK"
+
+
+class PipelineFailureBehavior(StrEnum):
+    """What a synchronized pipeline does when some requests could not be prepared."""
+
+    ABORT_ON_PARTIAL = "ABORT_ON_PARTIAL"
+    FIRE_ON_PARTIAL = "FIRE_ON_PARTIAL"
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineStrategySequentialOptions:
+    """Send the requests one after another."""
+
+    abort_on_failure: bool
+    kind: Literal[PipelineStrategy.SEQUENTIAL] = PipelineStrategy.SEQUENTIAL
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineStrategyLastByteSynchronizationOptions:
+    """Send every request but its last byte, then the last bytes together."""
+
+    failure_behavior: PipelineFailureBehavior
+    kind: Literal[PipelineStrategy.LAST_BYTE_SYNCHRONIZATION] = (
+        PipelineStrategy.LAST_BYTE_SYNCHRONIZATION
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class PipelineStrategySinglePacketAttackOptions:
+    """Send the requests together in a single packet."""
+
+    convert_to_http2: bool
+    failure_behavior: PipelineFailureBehavior
+    kind: Literal[PipelineStrategy.SINGLE_PACKET_ATTACK] = (
+        PipelineStrategy.SINGLE_PACKET_ATTACK
+    )
+
+
+PipelineStrategyOptions: TypeAlias = (
+    PipelineStrategySequentialOptions
+    | PipelineStrategyLastByteSynchronizationOptions
+    | PipelineStrategySinglePacketAttackOptions
+)
+"""Pipeline strategy and its options."""
+
+
+@dataclass(frozen=True, slots=True)
+class ReplaySessionPipelineSettings:
+    """Settings a pipeline session sends its requests with."""
+
+    strategy: PipelineStrategyOptions
+    update_content_length: bool
+    strip_http2_connection_headers: bool
+
+
 @dataclass(frozen=True, slots=True)
 class CreateReplaySessionPipelineOptions:
     """Options for creating a pipeline replay session."""
 
+    requests: list[ReplayRequestSource]
+    """Requests in the order they are sent."""
+    strategy: PipelineStrategyOptions | None = None
+    """Defaults to sequential, without aborting on failure."""
     collection_id: IdLike | None = None
     kind: Literal[ReplaySessionKind.PIPELINE] = ReplaySessionKind.PIPELINE
 
@@ -198,6 +264,33 @@ CreateReplaySessionOptions: TypeAlias = (
     | CreateReplaySessionPipelineOptions
 )
 """Options for creating a replay session."""
+
+
+class ReplayWsMessageDirection(StrEnum):
+    """Where a WebSocket message went."""
+
+    TO_SERVER = "SERVER"
+    """Sent by the replay session to the server."""
+    TO_CLIENT = "CLIENT"
+    """Sent by the server to the replay session."""
+
+
+class ReplayWsMessageFormat(StrEnum):
+    """Kind of WebSocket message data."""
+
+    TEXT = "TEXT"
+    BINARY = "BINARY"
+
+
+@dataclass(frozen=True, slots=True)
+class ReplayWsMessage:
+    """WebSocket message of a replay session."""
+
+    id: Id
+    direction: ReplayWsMessageDirection
+    format: ReplayWsMessageFormat
+    raw: bytes | None
+    created_at: datetime
 
 
 @deprecated(
