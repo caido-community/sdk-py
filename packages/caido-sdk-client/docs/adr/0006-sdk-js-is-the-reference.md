@@ -30,6 +30,10 @@
 | `AIProviderAWSAuth` is an inline union of two object shapes | `AIProviderAWSCredentialsAuth` and `AIProviderAWSProfileAuth`, joined by the `AIProviderAWSAuth` alias | Each variant needs a named dataclass in Python. |
 | `CustomProviderDraft.api` uses `Exclude<...>` to drop `Bedrock` and `ChatGPTResponse` | `api: AIProviderAPI`, checked at runtime by `_to_custom_api` | Python typing cannot exclude enum members from a type. |
 | `provider.create` and `provider.test` take a discriminated union | They take the union, with no per-variant `@overload` | Every variant returns `AIProvider`, so overloads would narrow nothing (ADR 0003 rule 3). |
+| `ReplayPreprocessor` and `ReplayRequestSource` are inline unions of object shapes | One named dataclass per variant (`ReplayPrefixPreprocessor`, `ReplayRequestSourceRaw`, `ReplayRequestSourceId`, ...), joined by the union alias | Each variant needs a named dataclass in Python. |
+| `ReplayEntryOfKind<K>` narrows entries by `kind` | `replay.entry.get()` has one `@overload` per `ReplaySessionKind`; `ReplaySessionEntriesListBuilder` is generic on the entry class and filters with `isinstance` | Python typing cannot map an enum member to a class. |
+| `ReplaySessionUnknown` and `ReplayEntryUnknown` carry the shared fields (`id`, `name`, ...) | They carry only `kind` and `typename`; `task.list()` and `task.finished()` skip tasks of unknown kinds | turms catch-all models for unknown types keep only `__typename`. |
+| `fragment ReplaySessionMeta` in `replay.graphql` (sdk-js e17a618) selects `collection` and `activeEntry` on the `ReplaySession` interface | The fragment selects only the per-kind fragments, as sdk-js does from 20c6ad3 | The schema has no such fields on the interface, so turms rejects the document. Remove this row once 20c6ad3 is ported. |
 | An AI provider `kind`, `api` or `authStatus` added in a later Caido is passed through as a string | Listing or reading such a provider raises a pydantic validation error | turms generates closed enums, and the generated models validate every response. |
 
 ## Considered options

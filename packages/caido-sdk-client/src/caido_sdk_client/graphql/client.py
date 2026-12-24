@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Mapping
+from collections.abc import AsyncGenerator, Mapping
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 
@@ -49,13 +49,9 @@ class GraphQLClient:
         self._auth = auth
         self._user_agent = user_agent
 
-        self._http_transport, self._http_client = self._create_http_client()
-        self._ws_transport, self._ws_client = self._create_ws_client()
-
-        # Keep transports in sync with auth token changes.
-        self._auth.on_token_refresh(self._on_token_refresh)
-
-    def _create_http_client(self) -> tuple[AIOHTTPTransport, Client]:
+    # A gql Client holds one connection at a time, so each operation gets its
+    # own client to let operations run concurrently with the current token.
+    def _create_http_client(self) -> Client:
         access_token = self._auth.get_access_token()
         headers: dict[str, str] = {
             **(
@@ -72,13 +68,9 @@ class GraphQLClient:
                 "timeout": aiohttp.ClientTimeout(total=self._timeout_seconds)
             },
         )
-        client = Client(
-            transport=transport,
-            fetch_schema_from_transport=False,
-        )
-        return transport, client
+        return Client(transport=transport, fetch_schema_from_transport=False)
 
-    def _create_ws_client(self) -> tuple[WebsocketsTransport, Client]:
+    def _create_ws_client(self) -> Client:
         access_token = self._auth.get_access_token()
         init_payload: dict[str, str] = {}
         if access_token is not None:
@@ -94,16 +86,7 @@ class GraphQLClient:
             connect_timeout=self._timeout_seconds,
             close_timeout=2,
         )
-        client = Client(
-            transport=transport,
-            fetch_schema_from_transport=False,
-        )
-        return transport, client
-
-    def _on_token_refresh(self) -> None:
-        """Recreate transports when the auth token changes."""
-        self._http_transport, self._http_client = self._create_http_client()
-        self._ws_transport, self._ws_client = self._create_ws_client()
+        return Client(transport=transport, fetch_schema_from_transport=False)
 
     @staticmethod
     def _to_websocket_url(base_url: str) -> str:
@@ -158,7 +141,8 @@ class GraphQLClient:
                 document,
                 variable_values=dict(variables) if variables is not None else None,
             )
-            result = await self._http_client.execute_async(
+            http_client = self._create_http_client()
+            result = await http_client.execute_async(
                 request,
                 upload_files=upload_files,
             )
@@ -189,14 +173,15 @@ class GraphQLClient:
         self,
         document: str | DocumentNode,
         variables: Mapping[str, Any] | None = None,
-    ) -> AsyncIterator[dict[str, Any]]:
+    ) -> AsyncGenerator[dict[str, Any], None]:
         """Subscribe to a GraphQL subscription and yield payloads."""
         try:
             request = self._request(
                 document,
                 variable_values=dict(variables) if variables is not None else None,
             )
-            async with self._ws_client as session:
+            ws_client = self._create_ws_client()
+            async with ws_client as session:
                 subscription = session.subscribe(request)
                 async for result in subscription:
                     if not isinstance(result, dict):

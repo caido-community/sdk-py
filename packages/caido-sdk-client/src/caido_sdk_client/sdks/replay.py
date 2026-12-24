@@ -1,175 +1,65 @@
-"""Top-level Replay SDK."""
+"""SDK for replay sessions, their entries and collections."""
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from typing import Literal, cast
+from typing_extensions import deprecated
 
-from caido_sdk_client.convert.blob import encode_blob
-from caido_sdk_client.errors.all_errors import AllErrors
-from caido_sdk_client.errors.misc import NotFoundUserError, OtherUserError
+from caido_sdk_client.errors.misc import OtherUserError
 from caido_sdk_client.graphql import GraphQLClient
-from caido_sdk_client.graphql.__generated__ import schema as latest
 from caido_sdk_client.sdks.replay_collection import ReplayCollectionSDK
 from caido_sdk_client.sdks.replay_entry import ReplayEntrySDK
 from caido_sdk_client.sdks.replay_session import ReplaySessionSDK
-from caido_sdk_client.sdks.task import ReplayTask, TaskSDK
-from caido_sdk_client.types.replay_session import ReplaySendOptions, ReplaySendResult
+from caido_sdk_client.sdks.task import TaskSDK
+from caido_sdk_client.types.replay_session import (
+    ReplayHttpRequestInput,
+    ReplayHttpSendOptions,
+    ReplaySendOptions,
+    ReplaySendResult,
+)
 from caido_sdk_client.types.strings import IdLike
-from caido_sdk_client.utils.async_iterable import buffer_async_iterable
-from caido_sdk_client.utils.errors import handle_graphql_error
-
-
-def _placeholders(options: ReplaySendOptions) -> list[dict[str, object]]:
-    settings = options.settings
-    if settings is None or settings.placeholders is None:
-        return []
-    return [
-        {
-            "inputRange": {
-                "start": placeholder.input_range.start,
-                "end": placeholder.input_range.end,
-            },
-            "outputRange": {
-                "start": placeholder.output_range.start,
-                "end": placeholder.output_range.end,
-            },
-            "preprocessors": placeholder.preprocessors or [],
-        }
-        for placeholder in settings.placeholders
-    ]
 
 
 class ReplaySDK:
-    """Top-level Replay SDK: sessions, collections, entries, and send."""
+    """SDK for replay sessions, their entries and collections."""
 
-    def __init__(self, graphql: GraphQLClient) -> None:
-        self._graphql = graphql
-        self.entries = ReplayEntrySDK(graphql)
-        self.sessions = ReplaySessionSDK(graphql, self.entries)
-        self.collections = ReplayCollectionSDK(graphql)
-        self._tasks = TaskSDK(graphql)
+    session: ReplaySessionSDK
+    entry: ReplayEntrySDK
+    collection: ReplayCollectionSDK
 
+    def __init__(self, graphql: GraphQLClient, task_sdk: TaskSDK) -> None:
+        self.entry = ReplayEntrySDK(graphql)
+        self.session = ReplaySessionSDK(graphql, self.entry, task_sdk)
+        self.collection = ReplayCollectionSDK(graphql)
+
+    @deprecated(
+        "Create a session with `client.replay.session.create()` and call `send()` on it."
+    )
     async def send(
         self, session_id: IdLike, options: ReplaySendOptions
     ) -> ReplaySendResult:
-        raw_session = await self._graphql.query(
-            latest.ReplaySession.Meta.document,
-            variables={"id": str(session_id)},
+        """Send a request from an HTTP replay session and wait for its response.
+
+        Deprecated: create a session with `client.replay.session.create()` and
+        call `send()` on it.
+        """
+        settings = options.settings
+        task = await self.session._start_http(
+            session_id,
+            ReplayHttpRequestInput(
+                raw=options.raw,
+                connection=options.connection,
+                placeholders=settings.placeholders if settings is not None else None,
+            ),
+            ReplayHttpSendOptions(
+                connection_close=settings.connection_close
+                if settings is not None
+                else None,
+                update_content_length=settings.update_content_length
+                if settings is not None
+                else None,
+            ),
         )
-        model = latest.ReplaySession.model_validate(raw_session)
-        if model.replaySession is None:
-            raise NotFoundUserError()
-        session = model.replaySession
-        if not isinstance(session, latest.ReplaySessionHttpMeta):
-            raise OtherUserError("INTERNAL", "SDK only supports HTTP sessions")
-
-        target_entry_id = (
-            session.activeEntry.id if session.activeEntry is not None else None
-        )
-        if target_entry_id is None:
-            if not session.entries.edges:
-                raise OtherUserError("INTERNAL", "Replay session has no entries")
-            target_entry_id = session.entries.edges[-1].node.id
-
-        await self._graphql.mutation(
-            latest.UpdateReplayEntryDraft.Meta.document,
-            variables={
-                "id": target_entry_id,
-                "input": {
-                    "http": {
-                        "connection": {
-                            "host": options.connection.host,
-                            "port": options.connection.port,
-                            "isTLS": options.connection.is_tls,
-                            "SNI": options.connection.sni,
-                        },
-                        "editorState": encode_blob(options.raw),
-                        "raw": encode_blob(options.raw),
-                        "settings": {"placeholders": _placeholders(options)},
-                    }
-                },
-            },
-        )
-
-        requested = options.settings
-        current_settings = session.settings
-        connection_close = requested.connection_close if requested is not None else None
-        update_content_length = (
-            requested.update_content_length if requested is not None else None
-        )
-        if (
-            connection_close is not None
-            and (
-                current_settings is None
-                or connection_close != current_settings.connectionClose
-            )
-        ) or (
-            update_content_length is not None
-            and (
-                current_settings is None
-                or update_content_length != current_settings.updateContentLength
-            )
-        ):
-            await self._graphql.mutation(
-                latest.UpdateReplaySessionSettings.Meta.document,
-                variables={
-                    "id": str(session_id),
-                    "input": {
-                        "http": {
-                            "connectionClose": connection_close
-                            if connection_close is not None
-                            else (
-                                current_settings.connectionClose
-                                if current_settings is not None
-                                else False
-                            ),
-                            "updateContentLength": update_content_length
-                            if update_content_length is not None
-                            else (
-                                current_settings.updateContentLength
-                                if current_settings is not None
-                                else True
-                            ),
-                        }
-                    },
-                },
-            )
-
-        async def start() -> ReplayTask:
-            raw = await self._graphql.mutation(
-                latest.StartReplayTask.Meta.document,
-                variables={"sessionId": str(session_id)},
-            )
-            payload = latest.StartReplayTask.model_validate(raw).startReplayTask
-            if payload.error is not None:
-                handle_graphql_error(cast(AllErrors, payload.error))
-            if payload.task is None:
-                raise OtherUserError("INTERNAL", "startReplayTask returned no task")
-            return ReplayTask(self._graphql, payload.task)
-
-        return await self._wait_for_task(start)
-
-    async def _wait_for_task(
-        self, start: Callable[[], Awaitable[ReplayTask]]
-    ) -> ReplaySendResult:
-        """Open the finished-task subscription before running ``start``, then resolve when the started task finishes."""
-        finished = buffer_async_iterable(self._tasks.finished())
-        task = await start()
-
-        async for result in finished:
-            if result.task.id != task.id:
-                continue
-
-            entry = await self.entries.get(task.replay_entry_id)
-            if entry is None:
-                raise OtherUserError("INTERNAL", "Replay entry not found")
-            return ReplaySendResult(
-                entry=entry,
-                status=cast(Literal["DONE", "CANCELLED", "ERROR"], result.status),
-                error=result.error,
-            )
-        raise OtherUserError(
-            "INTERNAL",
-            "Replay task subscription ended without finished event",
-        )
+        entry = await task.wait()
+        if task.status is None:
+            raise OtherUserError("INTERNAL", "Replay task ended without status")
+        return ReplaySendResult(entry=entry, status=task.status)

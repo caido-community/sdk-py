@@ -20,12 +20,21 @@ from .replay_collection import (
     ReplayCollectionsListBuilder,
     ReplaySessionCollection,
 )
-from .replay_entry import ReplayEntry, ReplayEntrySDK
+from .replay_entry import (
+    ReplayEntryHttp,
+    ReplayEntryPipeline,
+    ReplayEntrySDK,
+    ReplayEntryUnknown,
+    ReplayEntryWs,
+)
 from .replay_session import (
-    ReplaySession,
     ReplaySessionEntriesListBuilder,
+    ReplaySessionHttp,
+    ReplaySessionPipeline,
     ReplaySessionSDK,
     ReplaySessionsListBuilder,
+    ReplaySessionUnknown,
+    ReplaySessionWs,
 )
 from .request import RequestSDK, RequestsListBuilder
 from .scope import ScopeSDK
@@ -53,10 +62,16 @@ __all__ = [
     "ProjectSDK",
     "ReplayCollectionSDK",
     "ReplayCollectionsListBuilder",
-    "ReplayEntry",
+    "ReplayEntryHttp",
+    "ReplayEntryPipeline",
+    "ReplayEntryUnknown",
+    "ReplayEntryWs",
+    "ReplaySessionHttp",
+    "ReplaySessionPipeline",
+    "ReplaySessionUnknown",
+    "ReplaySessionWs",
     "ReplayEntrySDK",
     "ReplaySDK",
-    "ReplaySession",
     "ReplaySessionCollection",
     "ReplaySessionEntriesListBuilder",
     "ReplaySessionsListBuilder",
