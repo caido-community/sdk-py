@@ -21,7 +21,7 @@ from caido_sdk_client.types.strings import Id
 if TYPE_CHECKING:
     from caido_sdk_client.sdks.replay_entry import ReplayEntrySDK
 
-# Workaround until the two-phase start in Caido 0.62.
+# Workaround: messages can arrive before the subscription starts.
 
 # StreamQL has no stream ID field, so the stream is matched after filtering.
 _REPLAY_STREAMS_FILTER = {"code": 'stream.source.eq:"replay"'}
