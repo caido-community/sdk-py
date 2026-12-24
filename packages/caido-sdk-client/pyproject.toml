@@ -34,7 +34,7 @@ addopts = ["-p", "no:xdist"]
 
 [tool.uv.build-backend]
 # Co-located unit tests live under */tests/; omit from wheels (sdist keeps them for pytest).
-wheel-exclude = ["tests"]
+wheel-exclude = ["tests", "testing"]
 
 [build-system]
 requires = ["uv_build>=0.9.8,<0.10.0"]
